@@ -1,7 +1,7 @@
 import { lastTurnInLeg, type GameState } from "@/lib/dartsGame";
-import { COPY } from "@/lib/copy";
 import { MEDALS } from "@/lib/constants";
 import { ordinal } from "@/lib/utils";
+import LastTurn from "./LastTurn";
 import LegsAndSets from "./LegsAndSets";
 
 const CHAMPION_ROW_CLASS =
@@ -10,7 +10,7 @@ const FINISHED_ROW_CLASS =
   "border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/40";
 const WAITING_ROW_CLASS = "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900";
 
-/** One compact line for everyone who isn't throwing right now. */
+/** A compact row for everyone who isn't throwing right now, with their last turn under the name. */
 export default function PlayerRow({ game, playerIndex }: { game: GameState; playerIndex: number }) {
   const player = game.players[playerIndex];
   const place = game.finishOrder.indexOf(playerIndex); // 0-based, -1 if still playing
@@ -26,12 +26,10 @@ export default function PlayerRow({ game, playerIndex }: { game: GameState; play
           {MEDALS[place] ?? ordinal(place + 1)}
         </span>
       )}
-      <span className="min-w-0 flex-1 truncate font-semibold">{player.name}</span>
-      {lastTurn && (
-        <span className="shrink-0 text-xs tabular-nums text-zinc-400">
-          {lastTurn.isBust ? COPY.bust : `${COPY.last} ${lastTurn.scored}`}
-        </span>
-      )}
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-semibold">{player.name}</div>
+        {lastTurn && <LastTurn turn={lastTurn} variant="row" />}
+      </div>
       <LegsAndSets format={game.format} player={player} />
       <span className="w-16 shrink-0 text-right text-2xl font-bold tabular-nums tracking-tight">
         {player.remaining}

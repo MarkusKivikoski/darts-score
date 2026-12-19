@@ -1,0 +1,63 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { GameState } from "@/lib/dartsGame";
+import { matchStats, playerDarts } from "@/lib/dartsStats";
+import { matchSummary } from "@/lib/copy";
+import { STATS_COPY, statGroups, statTiles } from "@/lib/statsCopy";
+import { TOP_BAR_BUTTON_CLASS } from "@/lib/constants";
+import DoublesBreakdown from "./DoublesBreakdown";
+import HotZoneCard from "./HotZoneCard";
+import PlayerPicker from "./PlayerPicker";
+import StatSection from "./StatSection";
+import StatsComparisonTable from "./StatsComparisonTable";
+import StatTiles from "./StatTiles";
+
+/**
+ * The whole stats screen for the game in progress (or just finished). Stats
+ * are derived from the game on every change, so undo needs nothing special.
+ */
+export default function StatsView({ game, onBack }: { game: GameState; onBack: () => void }) {
+  const allStats = useMemo(() => matchStats(game), [game]);
+  const [selectedPlayer, setSelectedPlayer] = useState(0);
+  const darts = useMemo(() => playerDarts(game, selectedPlayer), [game, selectedPlayer]);
+  const stats = allStats[selectedPlayer];
+  const doubles = stats.finishing.doubles ?? [];
+  const isMultiLeg = game.format.kind !== "single";
+
+  return (
+    <div className="space-y-4 pb-8">
+      <div className="flex items-center justify-between gap-3 text-xs text-zinc-500">
+        <button type="button" onClick={onBack} className={TOP_BAR_BUTTON_CLASS}>
+          {STATS_COPY.back}
+        </button>
+        <span className="min-w-0 truncate">{matchSummary(game)}</span>
+      </div>
+      <h1 className="text-2xl font-semibold tracking-tight">{STATS_COPY.title}</h1>
+
+      {game.players.length > 1 && (
+        <StatsComparisonTable players={game.players} allStats={allStats} />
+      )}
+      {game.players.length > 1 && (
+        <PlayerPicker
+          players={game.players}
+          selectedIndex={selectedPlayer}
+          onSelect={setSelectedPlayer}
+        />
+      )}
+
+      {stats.dartsThrown === 0 ? (
+        <p className="text-sm text-zinc-500">{STATS_COPY.noDarts}</p>
+      ) : (
+        <>
+          <StatTiles tiles={statTiles(stats)} />
+          {statGroups(stats, isMultiLeg).map((group) => (
+            <StatSection key={group.title} title={group.title} rows={group.rows} />
+          ))}
+          {doubles.length > 0 && <DoublesBreakdown doubles={doubles} />}
+          <HotZoneCard key={selectedPlayer} darts={darts} />
+        </>
+      )}
+    </div>
+  );
+}

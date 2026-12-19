@@ -4,7 +4,8 @@ import { useRef } from "react";
 import type { Dart } from "@/lib/darts";
 import { isAcceptingDarts, type GameState } from "@/lib/dartsGame";
 import { COPY } from "@/lib/copy";
-import { ACTIVE_CARD_GAP_PX } from "@/lib/constants";
+import { ACTIVE_CARD_GAP_PX, SECONDARY_BUTTON_CLASS } from "@/lib/constants";
+import { STATS_COPY } from "@/lib/statsCopy";
 import { useElementHeight } from "@/hooks/useElementHeight";
 import GameInfoBar from "./GameInfoBar";
 import MatchActions from "./MatchActions";
@@ -32,6 +33,7 @@ export default function GameView({
   onShowStandings,
   onEndGame,
   onRematch,
+  onShowStats,
 }: {
   game: GameState;
   canUndo: boolean;
@@ -41,14 +43,25 @@ export default function GameView({
   onShowStandings: () => void;
   onEndGame: () => void;
   onRematch: () => void;
+  onShowStats: () => void;
 }) {
   const bottomPanelRef = useRef<HTMLDivElement>(null);
   const bottomPanelHeight = useElementHeight(bottomPanelRef);
 
   return (
     <div className="space-y-3">
-      <GameInfoBar game={game} onEndGame={onEndGame} onStopPlayingOn={onShowStandings} />
+      <GameInfoBar
+        game={game}
+        onEndGame={onEndGame}
+        onStopPlayingOn={onShowStandings}
+        onShowStats={onShowStats}
+      />
       <PlayerList game={game} scrollMarginBottom={bottomPanelHeight + ACTIVE_CARD_GAP_PX} />
+      {!isAcceptingDarts(game) && (
+        <button type="button" onClick={onShowStats} className={`${SECONDARY_BUTTON_CLASS} w-full`}>
+          {STATS_COPY.matchStats}
+        </button>
+      )}
 
       <div aria-hidden style={{ height: bottomPanelHeight }} />
       <div ref={bottomPanelRef} className={BOTTOM_PANEL_CLASS}>

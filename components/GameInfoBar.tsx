@@ -2,19 +2,23 @@
 
 import type { GameState } from "@/lib/dartsGame";
 import { COPY, matchSummary } from "@/lib/copy";
+import { STATS_COPY } from "@/lib/statsCopy";
+import { TOP_BAR_BUTTON_CLASS } from "@/lib/constants";
 
 /**
- * Match settings plus the "end" control, kept up here — well away from the
- * keypad — so a stray tap while scoring can't end the game.
+ * Match settings plus the stats and "end" controls, kept up here — well away
+ * from the keypad — so a stray tap while scoring can't end the game.
  */
 export default function GameInfoBar({
   game,
   onEndGame,
   onStopPlayingOn,
+  onShowStats,
 }: {
   game: GameState;
   onEndGame: () => void;
   onStopPlayingOn: () => void;
+  onShowStats: () => void;
 }) {
   const endAction =
     game.phase === "playing"
@@ -30,15 +34,16 @@ export default function GameInfoBar({
   return (
     <div className="flex items-center justify-between gap-3 text-xs text-zinc-500">
       <span className="min-w-0 truncate">{matchSummary(game)}</span>
-      {endAction && (
-        <button
-          type="button"
-          onClick={handleEndClick}
-          className="shrink-0 rounded-lg border border-zinc-300 px-3 py-1.5 font-medium text-zinc-600 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-        >
-          {endAction.label}
+      <div className="flex shrink-0 gap-1.5">
+        <button type="button" onClick={onShowStats} className={TOP_BAR_BUTTON_CLASS}>
+          {STATS_COPY.openStats}
         </button>
-      )}
+        {endAction && (
+          <button type="button" onClick={handleEndClick} className={TOP_BAR_BUTTON_CLASS}>
+            {endAction.label}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

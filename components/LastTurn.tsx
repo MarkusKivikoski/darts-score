@@ -2,11 +2,28 @@ import { dartLabel } from "@/lib/darts";
 import type { TurnRecord } from "@/lib/dartsGame";
 import { COPY } from "@/lib/copy";
 
-/** "Last: T20 20 5 (85)" — the player's previous turn this leg. */
-export default function LastTurn({ turn }: { turn: TurnRecord }) {
+/**
+ * "card" — the thrower's card: "Last: T20 20 5 (85)" on its own line.
+ * "row" — a collapsed player row: just the darts and total, tucked under the name.
+ */
+type LastTurnVariant = "card" | "row";
+
+const VARIANT_CLASSES: Record<LastTurnVariant, string> = {
+  card: "mt-2 gap-1.5",
+  row: "mt-0.5 gap-1",
+};
+
+/** The player's previous turn this leg, dart by dart. */
+export default function LastTurn({
+  turn,
+  variant = "card",
+}: {
+  turn: TurnRecord;
+  variant?: LastTurnVariant;
+}) {
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-zinc-400">
-      <span>{COPY.last}:</span>
+    <div className={`flex flex-wrap items-center text-xs text-zinc-400 ${VARIANT_CLASSES[variant]}`}>
+      {variant === "card" && <span>{COPY.last}:</span>}
       {turn.darts.map((dart, dartIndex) => (
         <span
           key={dartIndex}

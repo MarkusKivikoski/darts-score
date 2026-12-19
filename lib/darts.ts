@@ -128,6 +128,13 @@ const SCORING_DARTS: Dart[] = [
   { value: BULL_VALUE, multiplier: 1 },
 ];
 
+/** Whether a single dart can finish `remaining` (e.g. 32 → D16 under double out). */
+export function isOneDartFinish(remaining: number, outRule: OutRule): boolean {
+  return SCORING_DARTS.some(
+    (dart) => dartScore(dart) === remaining && isFinishingDart(dart, outRule),
+  );
+}
+
 function finishingNumberRank(dart: Dart): number {
   if (dart.multiplier === 2) return FINISHING_DOUBLE_PREFERENCE.indexOf(dart.value);
   // Singles and trebles (single/master out): higher numbers first, bull last.

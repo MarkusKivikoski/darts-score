@@ -45,3 +45,24 @@ export const SECONDARY_BUTTON_CLASS =
 
 export const UNDO_BUTTON_CLASS =
   "w-full rounded-xl border border-amber-300 bg-amber-50 py-2.5 text-sm font-semibold text-amber-700 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300";
+
+export const CARD_CLASS =
+  "rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900";
+
+/** A small bordered button for the top bar, away from the keypad. */
+export const TOP_BAR_BUTTON_CLASS =
+  "shrink-0 rounded-lg border border-zinc-300 px-3 py-1.5 font-medium text-zinc-600 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800";
+
+/**
+ * Hot-zone colour steps, fewest hits first: one emerald hue, light → dark on
+ * a light surface and dark → bright on a dark one.
+ */
+export const HEAT_STEP_CLASSES = [
+  "fill-emerald-200 dark:fill-emerald-900",
+  "fill-emerald-300 dark:fill-emerald-800",
+  "fill-emerald-400 dark:fill-emerald-600",
+  "fill-emerald-600 dark:fill-emerald-500",
+  "fill-emerald-800 dark:fill-emerald-300",
+];
+
+export const UNHIT_AREA_CLASS = "fill-zinc-100 dark:fill-zinc-800";

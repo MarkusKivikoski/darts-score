@@ -1,17 +1,19 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { GameConfig } from "@/lib/dartsGame";
 import { COPY } from "@/lib/copy";
 import { useDartsGame } from "@/hooks/useDartsGame";
 import { usePersistedDartsSetup } from "@/hooks/usePersistedDartsSetup";
 import GameSetup from "./GameSetup";
 import GameView from "./GameView";
+import StatsView from "./StatsView";
 
 /**
- * Setup screen until a game starts, then the game view. `intro` (the page's
- * title and description) only shows on the setup screen, so a game in
- * progress gets the whole screen.
+ * Setup screen until a game starts, then the game view (or its stats).
+ * `intro` (the page's title and description) only shows on the setup screen,
+ * so a game in progress gets the whole screen. Stats swap in place of the game
+ * rather than on their own page, so the in-memory undo history survives.
  */
 export default function DartsTracker({ intro }: { intro: ReactNode }) {
   const { roster, settings, addPlayer, removePlayer, saveSettings } = usePersistedDartsSetup();
@@ -28,9 +30,17 @@ export default function DartsTracker({ intro }: { intro: ReactNode }) {
     endGame,
   } = useDartsGame();
 
+  const [isShowingStats, setIsShowingStats] = useState(false);
+
   function handleStart(config: GameConfig) {
     saveSettings(config);
     startGame(config);
+    setIsShowingStats(false); // in case another tab ended the game while stats were open
+  }
+
+  function handleShowStats() {
+    setIsShowingStats(true);
+    window.scrollTo({ top: 0 });
   }
 
   if (!hydrated) {
@@ -52,6 +62,10 @@ export default function DartsTracker({ intro }: { intro: ReactNode }) {
     );
   }
 
+  if (isShowingStats) {
+    return <StatsView game={game} onBack={() => setIsShowingStats(false)} />;
+  }
+
   return (
     <GameView
       game={game}
@@ -62,6 +76,7 @@ export default function DartsTracker({ intro }: { intro: ReactNode }) {
       onShowStandings={showStandings}
       onEndGame={endGame}
       onRematch={rematch}
+      onShowStats={handleShowStats}
     />
   );
 }

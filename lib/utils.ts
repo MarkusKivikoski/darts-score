@@ -36,3 +36,13 @@ export function ordinal(position: number): string {
   const suffix = !isTeen && lastDigit < ORDINAL_SUFFIXES.length ? ORDINAL_SUFFIXES[lastDigit] : "th";
   return `${position}${suffix}`;
 }
+
+const PERCENT = 100;
+
+/** "42%" for a share, or null when there was nothing to take a share of. */
+export const formatPercent = (part: number, whole: number): string | null =>
+  whole > 0 ? `${Math.round((part / whole) * PERCENT)}%` : null;
+
+/** A number with fixed decimals, or null for no value. */
+export const formatDecimal = (value: number | null, decimals: number): string | null =>
+  value === null ? null : value.toFixed(decimals);
