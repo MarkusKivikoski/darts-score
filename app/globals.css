@@ -27,6 +27,35 @@
   }
 }
 
+/* The tumbleweed after a turn of three misses (see TumbleweedRoll): it drifts
+   across the screen, hops along, and turns in quarter steps like a pixel sprite. */
+@keyframes tumbleweed-across {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+
+@keyframes tumbleweed-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  50% {
+    transform: translateY(-1.25rem);
+    animation-timing-function: ease-in;
+  }
+}
+
+@keyframes tumbleweed-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }

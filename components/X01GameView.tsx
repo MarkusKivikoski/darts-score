@@ -8,12 +8,14 @@ import { useElementHeight } from "@/hooks/useElementHeight";
 import { useMaximumCelebration } from "@/hooks/useMaximumCelebration";
 import { useWinImpact } from "@/hooks/useWinImpact";
 import { useCheckoutHitImpact } from "@/hooks/useCheckoutHitImpact";
+import { useTumbleweed } from "@/hooks/useTumbleweed";
 import BottomPanel from "./BottomPanel";
 import GameInfoBar from "./GameInfoBar";
 import MatchActions from "./MatchActions";
 import NumberPad from "./NumberPad";
 import PlayerList from "./PlayerList";
 import StatusStrip from "./StatusStrip";
+import TumbleweedRoll from "./TumbleweedRoll";
 import { useMessages } from "@/hooks/useMessages";
 
 /** Keys stay visible but untouchable while a 180 holds the turn. */
@@ -49,6 +51,7 @@ export default function X01GameView({
   const checkoutHitCue = useCheckoutHitImpact(game);
   // One impact per dart: a win beats a 180, which beats a checkout hit.
   const impactCue = winCue ?? maximumCue ?? checkoutHitCue;
+  const tumbleweedId = useTumbleweed(game);
 
   return (
     <div className="space-y-3">
@@ -70,6 +73,7 @@ export default function X01GameView({
       )}
 
       <BottomPanel panelRef={bottomPanelRef} height={bottomPanelHeight}>
+        {tumbleweedId && <TumbleweedRoll key={tumbleweedId} />}
         <StatusStrip game={displayGame} />
         {isAcceptingDarts(displayGame) ? (
           <div inert={isHoldingTurn} className={isHoldingTurn ? HELD_KEYPAD_CLASS : undefined}>

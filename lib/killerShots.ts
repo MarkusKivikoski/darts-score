@@ -4,7 +4,7 @@
 
 import { randomFromSeed } from "@/lib/utils";
 import {
-  createKillerGame,
+  dealtCopy,
   throwKillerDart,
   type KillerEvent,
   type KillerGame,
@@ -41,14 +41,6 @@ function bulletHole(gameId: string, dartNumber: number): BulletHole {
   };
 }
 
-/** The game as it was dealt: same players, numbers and rules, no darts thrown. */
-const freshCopy = (game: KillerGame): KillerGame =>
-  createKillerGame(
-    { rules: game.rules, players: game.players.map(({ id, name }) => ({ id, name })) },
-    { id: game.id, startedAt: game.startedAt },
-    game.players.map((player) => player.sector),
-  );
-
 /**
  * Every shot of the turn in progress, in throwing order. Empty once the turn
  * has passed — the holes go with it.
@@ -56,7 +48,7 @@ const freshCopy = (game: KillerGame): KillerGame =>
 export function currentTurnShots(game: KillerGame): Shot[] {
   if (game.currentDarts.length === 0) return [];
   const earlierDarts = game.turns.flatMap((turn) => turn.darts);
-  const turnStart = earlierDarts.reduce(throwKillerDart, freshCopy(game));
+  const turnStart = earlierDarts.reduce(throwKillerDart, dealtCopy(game));
   // A log that doesn't replay to this turn (a damaged save) gets no holes.
   if (turnStart.currentPlayer !== game.currentPlayer || turnStart.currentDarts.length > 0) {
     return [];

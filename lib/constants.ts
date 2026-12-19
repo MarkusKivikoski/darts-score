@@ -101,5 +101,8 @@ export const BACKUP_FILE_ACCEPT = "application/json,.json";
 export const PIXEL_OVERLAY_CLASS =
   "pointer-events-none fixed inset-0 z-20 h-full w-full [image-rendering:pixelated]";
 
+/** How long the tumbleweed takes to roll across after a turn of three misses. */
+export const TUMBLEWEED_DURATION_MS = 2600;
+
 /** The app's name — a brand, so the same in every language. */
 export const APP_NAME = "Dartshub";

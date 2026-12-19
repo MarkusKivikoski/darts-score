@@ -94,6 +94,14 @@ export function createKillerGame(
   };
 }
 
+/** The game as it was dealt: same players, numbers and rules, no darts thrown — to replay the log on. */
+export const dealtCopy = (game: KillerGame): KillerGame =>
+  createKillerGame(
+    { rules: game.rules, players: game.players.map(({ id, name }) => ({ id, name })) },
+    { id: game.id, startedAt: game.startedAt },
+    game.players.map((player) => player.sector),
+  );
+
 export const isPlayerOut = (player: KillerPlayer): boolean => player.health <= 0;
 
 export const playersStillIn = (game: KillerGame): number[] =>

@@ -96,6 +96,21 @@ export function dartEffect(
   return amount > 0 ? { kind: "heal", amount } : { kind: "none" };
 }
 
+/**
+ * A dart that got the thrower nowhere: a killer's dart on no number a player
+ * still in owns, or a non-killer's dart off their own number. Only the number
+ * counts, not the ring — a strict non-killer's single on their own number was
+ * still on target. A miss is wasted for everyone.
+ */
+export function isWastedDart(
+  contenders: KillerContender[],
+  throwerIndex: number,
+  dart: Dart,
+): boolean {
+  const ownerIndex = sectorOwner(contenders, dart);
+  return contenders[throwerIndex].isKiller ? ownerIndex < 0 : ownerIndex !== throwerIndex;
+}
+
 /** Casual killers need full health, so a hit costs them the status; strict killers keep it. */
 const keepsKillerStatusWhenHit = (rules: KillerRules): boolean => rules.variant === "strict";
 

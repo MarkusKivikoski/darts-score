@@ -7,12 +7,14 @@ import { ACTIVE_CARD_GAP_PX } from "@/lib/constants";
 import { useElementHeight } from "@/hooks/useElementHeight";
 import { useKillerShotImpact } from "@/hooks/useKillerShotImpact";
 import { useWinImpact } from "@/hooks/useWinImpact";
+import { useTumbleweed } from "@/hooks/useTumbleweed";
 import BottomPanel from "./BottomPanel";
 import KillerInfoBar from "./KillerInfoBar";
 import KillerPlayerList from "./KillerPlayerList";
 import MatchActions from "./MatchActions";
 import NumberPad from "./NumberPad";
 import StatusStrip from "./StatusStrip";
+import TumbleweedRoll from "./TumbleweedRoll";
 import { useMessages } from "@/hooks/useMessages";
 
 /** A Killer game: everyone's number and health, with the keypad labelled by owner. */
@@ -37,6 +39,7 @@ export default function KillerGameView({
   const winImpact = useWinImpact(game);
   const shotImpact = useKillerShotImpact(game);
   const impactCue = winImpact ?? shotImpact;
+  const tumbleweedId = useTumbleweed(game);
 
   return (
     <div className="space-y-3">
@@ -48,6 +51,7 @@ export default function KillerGameView({
       />
 
       <BottomPanel panelRef={bottomPanelRef} height={bottomPanelHeight}>
+        {tumbleweedId && <TumbleweedRoll key={tumbleweedId} />}
         <StatusStrip game={game} />
         {game.phase === "playing" ? (
           <NumberPad
