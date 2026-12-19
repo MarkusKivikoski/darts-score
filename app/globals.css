@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` follows the theme switch (data-theme on <html>), not the system setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -7,6 +10,15 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+}
+
+/* Native controls and scrollbars match the theme. */
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {

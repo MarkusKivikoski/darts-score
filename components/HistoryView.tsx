@@ -64,7 +64,7 @@ export default function HistoryView({
                   key={saved.game.id}
                   saved={saved}
                   summary={summary}
-                  onOpen={() => onOpenGame(saved.game.id)}
+                  onOpen={saved.game.mode === "x01" ? () => onOpenGame(saved.game.id) : undefined}
                   onDelete={() => onDeleteGame(saved.game.id)}
                 />
               ))}

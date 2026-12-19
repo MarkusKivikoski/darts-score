@@ -1,10 +1,9 @@
 import type { MetadataRoute } from "next";
 import { DEFAULT_LANGUAGE } from "@/lib/i18n/language";
 import { MESSAGES } from "@/lib/i18n/messages";
-import { APP_SHORT_NAME, THEME_COLORS } from "@/lib/constants";
+import { APP_NAME } from "@/lib/constants";
+import { DEFAULT_THEME, THEME_COLORS } from "@/lib/theme";
 
-/** The icon's paper colour, so the launch screen blends into the icon. */
-const LAUNCH_BACKGROUND = "#f4f4f5";
 const ICON_SIZES = [192, 512];
 
 /** Written once at build time — required by the static export. */
@@ -15,14 +14,14 @@ const messages = MESSAGES[DEFAULT_LANGUAGE];
 /** Lets phones install the app. Icons come from `npm run icons`. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: messages.appTitle,
-    short_name: APP_SHORT_NAME,
+    name: APP_NAME,
+    short_name: APP_NAME,
     description: messages.appDescription,
     lang: DEFAULT_LANGUAGE,
     start_url: "/",
     display: "standalone",
-    background_color: LAUNCH_BACKGROUND,
-    theme_color: THEME_COLORS.light,
+    background_color: THEME_COLORS[DEFAULT_THEME],
+    theme_color: THEME_COLORS[DEFAULT_THEME],
     icons: ICON_SIZES.flatMap((size) => [
       { src: `/icons/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose: "any" },
       {

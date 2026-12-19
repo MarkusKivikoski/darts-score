@@ -1,4 +1,4 @@
-// X01 game state machine — no React. Every action takes a GameState and
+// X01 game state machine — no React. Every action takes a X01Game and
 // returns the next one without mutating its input, so undo is simply "go back
 // to the previous object". The scoring rules themselves live in `lib/darts.ts`.
 
@@ -23,7 +23,7 @@ export type MatchSettings = {
   format: MatchFormat;
 };
 
-export type GameConfig = MatchSettings & { players: PlayerRef[] };
+export type X01Config = MatchSettings & { players: PlayerRef[] };
 
 /** Minted by the caller (randomness and clocks stay out of this module). */
 export type GameIdentity = { id: string; startedAt: string };
@@ -65,7 +65,8 @@ export type GameEvent =
   | { kind: "standingsDecided" }
   | { kind: "playingOn" };
 
-export type GameState = MatchSettings & {
+export type X01Game = MatchSettings & {
+  mode: "x01";
   id: string;
   /** ISO timestamp; null for a game saved before this was recorded. */
   startedAt: string | null;
@@ -81,8 +82,9 @@ export type GameState = MatchSettings & {
   lastEvent: GameEvent | null;
 };
 
-export function createGame(config: GameConfig, identity: GameIdentity): GameState {
+export function createGame(config: X01Config, identity: GameIdentity): X01Game {
   return {
+    mode: "x01",
     id: identity.id,
     startedAt: identity.startedAt,
     startScore: config.startScore,
@@ -110,21 +112,21 @@ export function createGame(config: GameConfig, identity: GameIdentity): GameStat
 const isAcceptingDartsPhase = (phase: GamePhase): boolean =>
   phase === "playing" || phase === "placesPlay";
 
-export const isAcceptingDarts = (game: GameState): boolean => isAcceptingDartsPhase(game.phase);
+export const isAcceptingDarts = (game: X01Game): boolean => isAcceptingDartsPhase(game.phase);
 
 /** A player's most recent completed turn in the current leg, if any. */
-export const lastTurnInLeg = (game: GameState, playerIndex: number): TurnRecord | undefined =>
+export const lastTurnInLeg = (game: X01Game, playerIndex: number): TurnRecord | undefined =>
   game.turns.findLast(
     (turn) => turn.playerIndex === playerIndex && turn.legNumber === game.legNumber,
   );
 
 /** Players still throwing — everyone not yet in the finishing order. */
-export const unfinishedPlayers = (game: GameState): number[] =>
+export const unfinishedPlayers = (game: X01Game): number[] =>
   game.players
     .map((_, index) => index)
     .filter((index) => !game.finishOrder.includes(index));
 
-function nextActivePlayer(game: GameState, from: number): number {
+function nextActivePlayer(game: X01Game, from: number): number {
   const playerCount = game.players.length;
   for (let step = 1; step <= playerCount; step += 1) {
     const candidate = (from + step) % playerCount;
@@ -133,14 +135,14 @@ function nextActivePlayer(game: GameState, from: number): number {
   return from;
 }
 
-const withRemaining = (game: GameState, playerIndex: number, remaining: number): GameState => ({
+const withRemaining = (game: X01Game, playerIndex: number, remaining: number): X01Game => ({
   ...game,
   players: game.players.map((player, index) =>
     index === playerIndex ? { ...player, remaining } : player,
   ),
 });
 
-function recordTurn(game: GameState, isBust: boolean): GameState {
+function recordTurn(game: X01Game, isBust: boolean): X01Game {
   const scored = isBust
     ? 0
     : game.currentDarts.reduce((total, dart) => total + dartScore(dart), 0);
@@ -155,7 +157,7 @@ function recordTurn(game: GameState, isBust: boolean): GameState {
 }
 
 /** Hand the throw to the next player who hasn't finished. */
-function passTurn(game: GameState): GameState {
+function passTurn(game: X01Game): X01Game {
   const nextPlayer = nextActivePlayer(game, game.currentPlayer);
   return {
     ...game,
@@ -166,14 +168,14 @@ function passTurn(game: GameState): GameState {
 }
 
 /** Called once at most one player is left: their place is decided too. */
-const closeStandings = (game: GameState): GameState => ({
+const closeStandings = (game: X01Game): X01Game => ({
   ...game,
   finishOrder: [...game.finishOrder, ...unfinishedPlayers(game)],
   phase: "finished",
   currentDarts: [],
 });
 
-function recordPlace(game: GameState): GameState {
+function recordPlace(game: X01Game): X01Game {
   const placed = { ...game, finishOrder: [...game.finishOrder, game.currentPlayer] };
   if (unfinishedPlayers(placed).length <= 1) {
     return { ...closeStandings(placed), lastEvent: { kind: "standingsDecided" } };
@@ -188,7 +190,7 @@ function recordPlace(game: GameState): GameState {
   };
 }
 
-function winLeg(game: GameState): GameState {
+function winLeg(game: X01Game): X01Game {
   const winnerIndex = game.currentPlayer;
   const standings = game.players.map(({ legs, sets }) => ({ legs, sets }));
   const result = applyLegWin(standings, winnerIndex, game.format);
@@ -198,14 +200,14 @@ function winLeg(game: GameState): GameState {
   }));
 
   if (result.isMatchOver) {
-    const decided: GameState = {
+    const decided: X01Game = {
       ...game,
       players,
       finishOrder: [winnerIndex],
       currentDarts: [],
     };
     const canPlayOn = unfinishedPlayers(decided).length > 1;
-    const next: GameState = canPlayOn
+    const next: X01Game = canPlayOn
       ? { ...decided, phase: "matchWon" }
       : closeStandings(decided);
     return { ...next, lastEvent: { kind: "matchWon", playerIndex: winnerIndex, canPlayOn } };
@@ -226,11 +228,11 @@ function winLeg(game: GameState): GameState {
   };
 }
 
-export function throwDart(game: GameState, dart: Dart): GameState {
+export function throwDart(game: X01Game, dart: Dart): X01Game {
   if (!isAcceptingDarts(game) || !isValidDart(dart)) return game;
   const thrower = game.currentPlayer;
   const result = applyDart(game.players[thrower].remaining, dart, game.outRule);
-  const thrown: GameState = {
+  const thrown: X01Game = {
     ...game,
     currentDarts: [...game.currentDarts, dart],
     lastEvent: null,
@@ -255,9 +257,9 @@ export function throwDart(game: GameState, dart: Dart): GameState {
 }
 
 /** After the match is won, keep going to decide 2nd, 3rd, … places. */
-export function playOnForPlaces(game: GameState): GameState {
+export function playOnForPlaces(game: X01Game): X01Game {
   if (game.phase !== "matchWon") return game;
-  const fromWinner: GameState = { ...game, currentPlayer: game.finishOrder[0] };
+  const fromWinner: X01Game = { ...game, currentPlayer: game.finishOrder[0] };
   return {
     ...passTurn(fromWinner),
     phase: "placesPlay",
@@ -266,7 +268,7 @@ export function playOnForPlaces(game: GameState): GameState {
 }
 
 /** Stop after the match is won and show the standings as they are. */
-export function finishGame(game: GameState): GameState {
+export function finishGame(game: X01Game): X01Game {
   if (game.phase !== "matchWon" && game.phase !== "placesPlay") return game;
   return { ...game, phase: "finished", currentDarts: [], lastEvent: null };
 }
@@ -319,7 +321,7 @@ export function normalizeMatchSettings(stored: unknown, fallback: MatchSettings)
   };
 }
 
-function normalizeDarts(stored: unknown): Dart[] {
+export function normalizeDarts(stored: unknown): Dart[] {
   if (!Array.isArray(stored)) return [];
   return stored.flatMap((entry): Dart[] => {
     const record = asRecord(entry);
@@ -391,7 +393,7 @@ function normalizeFinishOrder(record: Record<string, unknown>, playerCount: numb
  * stores `null` between games, so anything unusable comes back as `null`.
  * The transient status banner isn't restored after a reload.
  */
-export function normalizeStoredGame(stored: unknown): GameState | null {
+export function normalizeStoredX01Game(stored: unknown): X01Game | null {
   const record = asRecord(stored);
   const format = normalizeFormat(record?.format);
   const startScore = asFiniteNumber(record?.startScore, 0);
@@ -407,6 +409,7 @@ export function normalizeStoredGame(stored: unknown): GameState | null {
   const currentPlayer = storedCurrent >= 0 && storedCurrent < players.length ? storedCurrent : 0;
   const phase = normalizePhase(record);
   return {
+    mode: "x01",
     id: asString(record.id, "") || LEGACY_GAME_ID,
     startedAt: typeof record.startedAt === "string" ? record.startedAt : null,
     startScore,

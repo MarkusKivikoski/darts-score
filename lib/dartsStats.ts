@@ -2,7 +2,7 @@
 // (via `replayTurns`). Nothing here is stored, so undo needs no special care.
 
 import { BULL_VALUE, isOneDartFinish, MAX_CHECKOUT, MISS_VALUE, type Dart } from "@/lib/darts";
-import type { GameState } from "@/lib/dartsGame";
+import type { X01Game } from "@/lib/dartsGame";
 import { completedLegs, replayTurns, type CompletedLeg, type ReplayedTurn } from "@/lib/dartsReplay";
 
 /** Averages are quoted per three darts (one full turn). */
@@ -145,7 +145,7 @@ function legWinRatio(legs: CompletedLeg[], playerIndex: number): Ratio {
 function playerStats(
   turns: ReplayedTurn[],
   legs: CompletedLeg[],
-  game: GameState,
+  game: X01Game,
   playerIndex: number,
 ): PlayerStats {
   const darts = turns.flatMap((turn) => turn.darts);
@@ -218,7 +218,7 @@ function playerStats(
 }
 
 /** Stats for every player, in player order — replays the game once. */
-export function matchStats(game: GameState): PlayerStats[] {
+export function matchStats(game: X01Game): PlayerStats[] {
   const turns = replayTurns(game);
   const legs = completedLegs(game, turns);
   return game.players.map((_, playerIndex) =>
@@ -232,7 +232,7 @@ export function matchStats(game: GameState): PlayerStats[] {
 }
 
 /** Every dart a player has thrown this game, for the hot-zone board. */
-export const playerDarts = (game: GameState, playerIndex: number): Dart[] =>
+export const playerDarts = (game: X01Game, playerIndex: number): Dart[] =>
   game.turns
     .filter((turn) => turn.playerIndex === playerIndex)
     .flatMap((turn) => turn.darts);

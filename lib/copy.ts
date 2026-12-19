@@ -2,9 +2,16 @@
 // The words themselves live in `lib/i18n/messages.*.ts`.
 
 import { OUT_RULE_LABELS, type MatchFormat } from "@/lib/darts";
-import type { GameEvent, GamePlayer, GameState } from "@/lib/dartsGame";
+import type { GameEvent, GamePlayer, X01Game } from "@/lib/dartsGame";
 import { MEDALS } from "@/lib/constants";
 import type { Messages } from "@/lib/i18n/messages";
+import type { Game } from "@/lib/gameMode";
+import {
+  killerEventMessage,
+  killerEventTone,
+  killerIdleStatus,
+  killerSummary,
+} from "@/lib/killerCopy";
 
 export type EventTone = "bust" | "success" | "neutral";
 
@@ -44,7 +51,7 @@ export function eventMessage(event: GameEvent, players: GamePlayer[], messages: 
 }
 
 /** Status line when no event is showing, e.g. right after a reload. */
-export function idleStatus(game: GameState, messages: Messages): string {
+export function idleStatus(game: X01Game, messages: Messages): string {
   switch (game.phase) {
     case "playing":
     case "placesPlay":
@@ -63,8 +70,26 @@ export function formatLabel(format: MatchFormat, messages: Messages): string {
 }
 
 /** "501 · Double out · First to 3 legs" — out rules are darts terms, the same in every language. */
-export const matchSummary = (game: GameState, messages: Messages): string =>
+export const matchSummary = (game: X01Game, messages: Messages): string =>
   [game.startScore, OUT_RULE_LABELS[game.outRule], formatLabel(game.format, messages)].join(" · ");
+
+/** The status line above the keypad: the latest event, or whose throw it is. */
+export function gameStatus(game: Game, messages: Messages): { tone: EventTone; text: string } {
+  if (game.mode === "killer") {
+    const event = game.lastEvent;
+    return event
+      ? { tone: killerEventTone(event), text: killerEventMessage(event, game.players, messages) }
+      : { tone: "neutral", text: killerIdleStatus(game, messages) };
+  }
+  const event = game.lastEvent;
+  return event
+    ? { tone: eventTone(event), text: eventMessage(event, game.players, messages) }
+    : { tone: "neutral", text: idleStatus(game, messages) };
+}
+
+/** One line describing how a game of any mode is played. */
+export const gameSummary = (game: Game, messages: Messages): string =>
+  game.mode === "killer" ? killerSummary(game.rules, messages) : matchSummary(game, messages);
 
 /** 🥇 🥈 🥉 for the podium (1-based place), then "4th" / "4." and so on. */
 export const placeLabel = (place: number, messages: Messages): string =>

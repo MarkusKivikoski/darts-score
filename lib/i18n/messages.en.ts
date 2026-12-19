@@ -26,11 +26,12 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 const gameCount = (count: number) => `${count} ${plural(count, "game", "games")}`;
 
 export const EN_MESSAGES = {
-  appTitle: "Darts Score Tracker",
   appDescription:
     "Track X01 darts games — pick players, enforce official out-rules, and get checkout suggestions.",
   loading: "Loading…",
   languageLabel: "Language",
+  themeLabel: "Theme",
+  themes: { dark: "Dark theme", light: "Light theme" },
   format: createFormatters(LANGUAGE_LOCALES.en),
   ordinal,
 
@@ -42,6 +43,7 @@ export const EN_MESSAGES = {
     playOnForPlaces: "Play on for places",
     rematch: "Rematch",
     newGame: "New game",
+    backToMenu: "Back to menu",
     undo: "↶ Undo",
     checkout: "Checkout",
     alternativesPrefix: "or",
@@ -68,6 +70,49 @@ export const EN_MESSAGES = {
     standingsDecided: "Final standings decided!",
     playingOn: "Playing on for places — keep throwing!",
     toThrow: (name: string) => `${name} to throw`,
+  },
+
+  modes: {
+    label: "Game mode",
+    x01: "X01",
+    killer: "Killer",
+  },
+
+  killer: {
+    rules: "Killer rules",
+    variants: { casual: "Casual", strict: "Strict" },
+    variantDescriptions: {
+      casual:
+        "Hit your own number to build up to 4 health and become a killer. Doubles and triples count twice and three times, and damage goes up every 3 rounds.",
+      strict:
+        "Classic pub Killer: only doubles count. Hit your own double to become a killer, then take lives off everyone else.",
+    },
+    lives: "Lives",
+    roundLimit: "Round limit",
+    sectorsDrawn: "Each player gets a random number when the game starts.",
+    needsPlayers: (min: number, max: number) => `Killer needs ${min}–${max} players`,
+    casualSummary: (roundLimit: number) => `Killer · Casual · ${roundLimit} rounds`,
+    strictSummary: (lives: number) => `Killer · Strict · ${lives} ${plural(lives, "life", "lives")}`,
+    round: (round: number) => `Round ${round}`,
+    roundOf: (round: number, roundLimit: number) => `Round ${round}/${roundLimit}`,
+    damage: (level: number) => `Damage ×${level}`,
+    killerBadge: "Killer",
+    out: "Out",
+    health: (health: number, max: number) => `${health} of ${max} health`,
+    aimFor: (target: string) => `Aim for ${target}`,
+    aimAtOthers: "Hit anyone else's number",
+    events: {
+      healed: (name: string, health: number) => `${name} is up to ${health}`,
+      becameKiller: (name: string) => `🎯 ${name} is a killer!`,
+      hit: (thrower: string, target: string, amount: number) => `${thrower} hits ${target} −${amount}`,
+      selfHit: (name: string, amount: number) => `${name} hit their own number −${amount}`,
+      lostKiller: (name: string) => `${name} is no longer a killer`,
+      knockedOut: (thrower: string, target: string) => `💀 ${thrower} knocks out ${target}`,
+      selfKnockedOut: (name: string) => `💀 ${name} knocked themselves out`,
+      damageUp: (level: number) => `Damage is now ×${level}`,
+      won: (name: string) => `🏆 ${name} wins!`,
+      roundLimitReached: "Round limit reached — most health wins",
+    },
   },
 
   formats: {
@@ -207,6 +252,12 @@ export const EN_MESSAGES = {
         ? "Nothing new — those games are already here."
         : `Imported ${gameCount(addedCount)}.`,
     importFailed: "That file isn't a darts history backup.",
+  },
+
+  settings: {
+    openSettings: "⚙️ Settings",
+    title: "Settings",
+    back: "← Back",
   },
 };
 

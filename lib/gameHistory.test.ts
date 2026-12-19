@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Dart } from "@/lib/darts";
-import { createGame, finishGame, throwDart, type GameState } from "@/lib/dartsGame";
+import { createGame, finishGame, throwDart, type X01Game } from "@/lib/dartsGame";
 import {
   createBackup,
   EMPTY_HISTORY,
@@ -17,7 +17,7 @@ import { namedPlayers } from "@/lib/testFixtures";
 const CHECKOUT: Dart = { value: 20, multiplier: 2 };
 
 /** Anna checks out 40 with one dart; Ben and Cara never get a place. */
-function finishedGame(id: string): GameState {
+function finishedGame(id: string): X01Game {
   const game = createGame(
     {
       startScore: 40,

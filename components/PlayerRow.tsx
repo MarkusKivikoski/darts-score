@@ -1,4 +1,4 @@
-import { lastTurnInLeg, type GameState } from "@/lib/dartsGame";
+import { lastTurnInLeg, type X01Game } from "@/lib/dartsGame";
 import { placeLabel } from "@/lib/copy";
 import LastTurn from "./LastTurn";
 import LegsAndSets from "./LegsAndSets";
@@ -11,7 +11,7 @@ const FINISHED_ROW_CLASS =
 const WAITING_ROW_CLASS = "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900";
 
 /** A compact row for everyone who isn't throwing right now, with their last turn under the name. */
-export default function PlayerRow({ game, playerIndex }: { game: GameState; playerIndex: number }) {
+export default function PlayerRow({ game, playerIndex }: { game: X01Game; playerIndex: number }) {
   const messages = useMessages();
   const player = game.players[playerIndex];
   const place = game.finishOrder.indexOf(playerIndex); // 0-based, -1 if still playing

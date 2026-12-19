@@ -1,6 +1,6 @@
 "use client";
 
-import type { GameState } from "@/lib/dartsGame";
+import type { X01Game } from "@/lib/dartsGame";
 import { matchSummary } from "@/lib/copy";
 import { TOP_BAR_BUTTON_CLASS } from "@/lib/constants";
 import { useMessages } from "@/hooks/useMessages";
@@ -15,7 +15,7 @@ export default function GameInfoBar({
   onStopPlayingOn,
   onShowStats,
 }: {
-  game: GameState;
+  game: X01Game;
   onEndGame: () => void;
   onStopPlayingOn: () => void;
   onShowStats: () => void;

@@ -1,12 +1,14 @@
 // Saved history of finished games: validation of what's read back, the list
 // operations, a row summary for the history screen, and backup files.
 
-import { normalizeStoredGame, type GameState } from "@/lib/dartsGame";
+import type { X01Game } from "@/lib/dartsGame";
+import { normalizeStoredGame, type Game } from "@/lib/gameMode";
+import { killerPlaces, type KillerGame } from "@/lib/killerGame";
 import { matchStats } from "@/lib/dartsStats";
 import { asRecord, asString } from "@/lib/utils";
 
 /** A finished game; `game.id` identifies it. */
-export type SavedGame = { game: GameState; finishedAt: string };
+export type SavedGame = { game: Game; finishedAt: string };
 
 export const EMPTY_HISTORY: SavedGame[] = [];
 
@@ -39,7 +41,7 @@ export function normalizeHistory(stored: unknown): SavedGame[] {
 }
 
 /** Add a finished game, replacing an earlier save of the same game (e.g. after an undo). */
-export const saveGame = (history: SavedGame[], game: GameState, finishedAt: string): SavedGame[] =>
+export const saveGame = (history: SavedGame[], game: Game, finishedAt: string): SavedGame[] =>
   [{ game, finishedAt }, ...history.filter((saved) => saved.game.id !== game.id)].sort(
     byNewestFirst,
   );
@@ -80,8 +82,29 @@ export type GameSummary = {
   winnerAverage: number | null;
 };
 
-/** Finishing order and the winner's average, for one row of the history list. */
-export function summarizeGame({ game }: SavedGame): GameSummary {
+/** Final places for one row of the history list, plus the winner's average for X01. */
+export const summarizeGame = ({ game }: SavedGame): GameSummary =>
+  game.mode === "killer" ? summarizeKillerGame(game) : summarizeX01Game(game);
+
+/** Killer places can be shared (equal health at the round limit), so they're listed best first. */
+function summarizeKillerGame(game: KillerGame): GameSummary {
+  const places = killerPlaces(game);
+  const placings = game.players
+    .map((player, playerIndex) => ({
+      playerId: player.id,
+      name: player.name,
+      place: places[playerIndex],
+    }))
+    .sort((first, second) => first.place - second.place);
+  const winners = placings.filter((placing) => placing.place === 1);
+  return {
+    placings,
+    winnerName: winners.length === 1 ? winners[0].name : null,
+    winnerAverage: null,
+  };
+}
+
+function summarizeX01Game(game: X01Game): GameSummary {
   const placings: Placing[] = [
     ...game.finishOrder.map((playerIndex, position) => ({
       playerId: game.players[playerIndex].id,

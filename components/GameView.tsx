@@ -1,28 +1,9 @@
-"use client";
-
-import { useRef } from "react";
 import type { Dart } from "@/lib/darts";
-import { isAcceptingDarts, type GameState } from "@/lib/dartsGame";
-import { ACTIVE_CARD_GAP_PX, SECONDARY_BUTTON_CLASS } from "@/lib/constants";
-import { useElementHeight } from "@/hooks/useElementHeight";
-import GameInfoBar from "./GameInfoBar";
-import MatchActions from "./MatchActions";
-import NumberPad from "./NumberPad";
-import PlayerList from "./PlayerList";
-import StatusStrip from "./StatusStrip";
-import { useMessages } from "@/hooks/useMessages";
+import type { Game } from "@/lib/gameMode";
+import KillerGameView from "./KillerGameView";
+import X01GameView from "./X01GameView";
 
-/**
- * Fixed (not sticky) to the bottom of the screen, so the keys never shift
- * under a thumb when the player list grows or shrinks; a spacer of the same
- * height keeps the last card scrollable above it.
- */
-const BOTTOM_PANEL_CLASS =
-  "fixed inset-x-0 bottom-0 z-10 border-t border-zinc-200/70 bg-zinc-50/90 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur dark:border-zinc-800/70 dark:bg-zinc-950/90";
-
-/** Lines the panel's contents up with the page column above it. */
-const BOTTOM_PANEL_CONTENT_CLASS = "mx-auto w-full max-w-4xl px-4 sm:px-6";
-
+/** The game screen for whichever mode is being played. */
 export default function GameView({
   game,
   canUndo,
@@ -34,7 +15,7 @@ export default function GameView({
   onRematch,
   onShowStats,
 }: {
-  game: GameState;
+  game: Game;
   canUndo: boolean;
   onDart: (dart: Dart) => void;
   onUndo: () => void;
@@ -44,48 +25,29 @@ export default function GameView({
   onRematch: () => void;
   onShowStats: () => void;
 }) {
-  const messages = useMessages();
-  const bottomPanelRef = useRef<HTMLDivElement>(null);
-  const bottomPanelHeight = useElementHeight(bottomPanelRef);
-
-  return (
-    <div className="space-y-3">
-      <GameInfoBar
+  if (game.mode === "killer") {
+    return (
+      <KillerGameView
         game={game}
+        canUndo={canUndo}
+        onDart={onDart}
+        onUndo={onUndo}
         onEndGame={onEndGame}
-        onStopPlayingOn={onShowStandings}
-        onShowStats={onShowStats}
+        onRematch={onRematch}
       />
-      <PlayerList game={game} scrollMarginBottom={bottomPanelHeight + ACTIVE_CARD_GAP_PX} />
-      {!isAcceptingDarts(game) && (
-        <button type="button" onClick={onShowStats} className={`${SECONDARY_BUTTON_CLASS} w-full`}>
-          {messages.stats.matchStats}
-        </button>
-      )}
-
-      <div aria-hidden style={{ height: bottomPanelHeight }} />
-      <div ref={bottomPanelRef} className={BOTTOM_PANEL_CLASS}>
-        <div className={BOTTOM_PANEL_CONTENT_CLASS}>
-          <StatusStrip game={game} />
-          {isAcceptingDarts(game) ? (
-            <NumberPad onDart={onDart} onUndo={onUndo} canUndo={canUndo} />
-          ) : game.phase === "matchWon" ? (
-            <MatchActions
-              primary={{ label: messages.game.playOnForPlaces, onClick: onPlayOn }}
-              secondary={{ label: messages.game.endGame, onClick: onShowStandings }}
-              canUndo={canUndo}
-              onUndo={onUndo}
-            />
-          ) : (
-            <MatchActions
-              primary={{ label: messages.game.rematch, onClick: onRematch }}
-              secondary={{ label: messages.game.newGame, onClick: onEndGame }}
-              canUndo={canUndo}
-              onUndo={onUndo}
-            />
-          )}
-        </div>
-      </div>
-    </div>
+    );
+  }
+  return (
+    <X01GameView
+      game={game}
+      canUndo={canUndo}
+      onDart={onDart}
+      onUndo={onUndo}
+      onPlayOn={onPlayOn}
+      onShowStandings={onShowStandings}
+      onEndGame={onEndGame}
+      onRematch={onRematch}
+      onShowStats={onShowStats}
+    />
   );
 }

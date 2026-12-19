@@ -1,4 +1,4 @@
-# Darts Score Tracker — agent guide
+# Dartsmax — agent guide
 
 ## What this repo is
 
@@ -28,8 +28,12 @@ Next.js app (`output: "export"`) deployed to Netlify by GitHub Actions.
 - `components/` — presentational pieces (`"use client"` where needed).
 - `hooks/` — non-visual stateful logic (`useDartsGame`, persistence, scroll,
   element height). `useLocalStorageState` is the shared persistence hook.
-- `lib/darts.ts`, `lib/dartsGame.ts` — domain logic (rules, checkouts, game
-  state machine) with zero React imports, unit-tested next to them.
+- `lib/darts.ts`, `lib/dartsGame.ts` — X01 domain logic (rules, checkouts,
+  game state machine) with zero React imports, unit-tested next to them.
+- `lib/killer.ts`, `lib/killerGame.ts` — the same for Killer (casual and
+  strict variants).
+- `lib/gameMode.ts` — the `Game` union (X01 | Killer) and the per-mode
+  dispatch for create / throw / normalize / rematch. A new mode plugs in here.
 - `lib/constants.ts` — storage keys, defaults, haptic patterns.
 - `lib/copy.ts` — all user-facing text.
 - `lib/utils.ts` — generic helpers.

@@ -3,7 +3,7 @@
 // in each leg, and which turn won it. Every statistic is built on this.
 
 import { dartScore, legStarterIndex, type Dart } from "@/lib/darts";
-import type { GameState } from "@/lib/dartsGame";
+import type { X01Game } from "@/lib/dartsGame";
 
 export type ReplayedDart = { dart: Dart; remainingBefore: number };
 
@@ -27,7 +27,7 @@ export type CompletedLeg = { legNumber: number; starterIndex: number; winnerInde
 const legPlayerKey = (legNumber: number, playerIndex: number) => `${legNumber}:${playerIndex}`;
 
 /** Every completed turn, oldest first, with the scores left before each dart. */
-export function replayTurns(game: GameState): ReplayedTurn[] {
+export function replayTurns(game: X01Game): ReplayedTurn[] {
   const remainingByLegPlayer = new Map<string, number>();
   const turnCountByLegPlayer = new Map<string, number>();
   const decidedLegs = new Set<number>();
@@ -66,7 +66,7 @@ export function replayTurns(game: GameState): ReplayedTurn[] {
 }
 
 /** Legs that have a winner, with who threw first in each. */
-export function completedLegs(game: GameState, turns: ReplayedTurn[]): CompletedLeg[] {
+export function completedLegs(game: X01Game, turns: ReplayedTurn[]): CompletedLeg[] {
   return turns
     .filter((turn) => turn.isLegWin)
     .map((turn) => ({

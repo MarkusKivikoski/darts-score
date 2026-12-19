@@ -15,11 +15,12 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 const gameCount = (count: number) => `${count} ${plural(count, "peli", "peliä")}`;
 
 export const FI_MESSAGES: Messages = {
-  appTitle: "Darts-laskuri",
   appDescription:
     "Pistelaskuri X01-darts-peleihin — pelaajat, viralliset lopetussäännöt, checkout-ehdotukset ja tilastot.",
   loading: "Ladataan…",
   languageLabel: "Kieli",
+  themeLabel: "Teema",
+  themes: { dark: "Tumma teema", light: "Vaalea teema" },
   format: createFormatters(LANGUAGE_LOCALES.fi),
   ordinal,
 
@@ -32,6 +33,7 @@ export const FI_MESSAGES: Messages = {
     playOnForPlaces: "Jatka sijoista",
     rematch: "Uusinta",
     newGame: "Uusi peli",
+    backToMenu: "Palaa valikkoon",
     undo: "↶ Kumoa",
     checkout: "Checkout",
     alternativesPrefix: "tai",
@@ -58,6 +60,49 @@ export const FI_MESSAGES: Messages = {
     standingsDecided: "Lopulliset sijoitukset selvillä!",
     playingOn: "Jatketaan sijoista — heitä lisää!",
     toThrow: (name) => `Vuorossa: ${name}`,
+  },
+
+  modes: {
+    label: "Pelimuoto",
+    x01: "X01",
+    killer: "Killer",
+  },
+
+  killer: {
+    rules: "Killer-säännöt",
+    variants: { casual: "Rento", strict: "Tiukka" },
+    variantDescriptions: {
+      casual:
+        "Osu omaan numeroosi kerätäksesi 4 elämää ja tullaksesi killeriksi. Double ja triple kertovat osuman, ja vahinko kasvaa 3 kierroksen välein.",
+      strict:
+        "Klassinen pubi-Killer: vain doublet lasketaan. Osu omaan doubleesi tullaksesi killeriksi ja vie sitten elämiä muilta.",
+    },
+    lives: "Elämät",
+    roundLimit: "Kierrosraja",
+    sectorsDrawn: "Jokainen pelaaja saa satunnaisen numeron pelin alkaessa.",
+    needsPlayers: (min, max) => `Killeriin tarvitaan ${min}–${max} pelaajaa`,
+    casualSummary: (roundLimit) => `Killer · Rento · ${roundLimit} kierrosta`,
+    strictSummary: (lives) => `Killer · Tiukka · ${lives} ${plural(lives, "elämä", "elämää")}`,
+    round: (round) => `Kierros ${round}`,
+    roundOf: (round, roundLimit) => `Kierros ${round}/${roundLimit}`,
+    damage: (level) => `Vahinko ×${level}`,
+    killerBadge: "Killer",
+    out: "Pudonnut",
+    health: (health, max) => `${health}/${max} elämää`,
+    aimFor: (target) => `Tähtää: ${target}`,
+    aimAtOthers: "Osu muiden numeroihin",
+    events: {
+      healed: (name, health) => `${name}: ${health} elämää`,
+      becameKiller: (name) => `🎯 ${name} on killer!`,
+      hit: (thrower, target, amount) => `${thrower} osui: ${target} −${amount}`,
+      selfHit: (name, amount) => `${name} osui omaan numeroonsa −${amount}`,
+      lostKiller: (name) => `${name} ei ole enää killer`,
+      knockedOut: (thrower, target) => `💀 ${thrower} pudotti: ${target}`,
+      selfKnockedOut: (name) => `💀 ${name} pudotti itsensä`,
+      damageUp: (level) => `Vahinko nyt ×${level}`,
+      won: (name) => `🏆 ${name} voitti!`,
+      roundLimitReached: "Kierrosraja täynnä — eniten elämiä voittaa",
+    },
   },
 
   formats: {
@@ -196,5 +241,11 @@ export const FI_MESSAGES: Messages = {
         ? "Ei mitään uutta — pelit ovat jo täällä."
         : `Tuotiin ${gameCount(addedCount)}.`,
     importFailed: "Tiedosto ei ole darts-historian varmuuskopio.",
+  },
+
+  settings: {
+    openSettings: "⚙️ Asetukset",
+    title: "Asetukset",
+    back: "← Takaisin",
   },
 };

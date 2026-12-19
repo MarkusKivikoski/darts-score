@@ -21,6 +21,10 @@ const MULTIPLIER_TOGGLES: { multiplier: Multiplier; labelKey: "double" | "triple
   { multiplier: 3, labelKey: "triple" },
 ];
 
+/** Tiny and truncated so a long name never changes the key's size. */
+const KEY_CAPTION_CLASS =
+  "max-w-full truncate px-0.5 text-[10px] font-medium leading-none text-emerald-700 dark:text-emerald-400";
+
 const TOGGLE_ACTIVE_CLASS = "border-violet-600 bg-violet-600 text-white";
 const TOGGLE_IDLE_CLASS =
   "border-zinc-300 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800";
@@ -33,10 +37,13 @@ export default function NumberPad({
   onDart,
   onUndo,
   canUndo,
+  keyCaptions,
 }: {
   onDart: (dart: Dart) => void;
   onUndo: () => void;
   canUndo: boolean;
+  /** A small label under some numbers, e.g. who owns that sector in Killer. */
+  keyCaptions?: Partial<Record<number, string>>;
 }) {
   const messages = useMessages();
   const [multiplier, setMultiplier] = useState<Multiplier>(1);
@@ -59,10 +66,13 @@ export default function NumberPad({
             key={value}
             type="button"
             onClick={() => throwAndReset({ value, multiplier })}
-            className={`${PAD_KEY_CLASS} ${PAD_NUMBER_KEY_CLASS}`}
+            className={`${PAD_KEY_CLASS} ${PAD_NUMBER_KEY_CLASS} flex-col`}
           >
-            {MULTIPLIER_PREFIX[multiplier]}
-            {value}
+            <span>
+              {MULTIPLIER_PREFIX[multiplier]}
+              {value}
+            </span>
+            {keyCaptions?.[value] && <span className={KEY_CAPTION_CLASS}>{keyCaptions[value]}</span>}
           </button>
         ))}
 

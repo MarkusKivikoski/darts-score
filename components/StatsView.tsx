@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { GameState } from "@/lib/dartsGame";
+import type { X01Game } from "@/lib/dartsGame";
 import { matchStats, playerDarts } from "@/lib/dartsStats";
 import { matchSummary } from "@/lib/copy";
 import { statGroups, statTiles } from "@/lib/statsCopy";
@@ -24,7 +24,7 @@ export default function StatsView({
   backLabel,
   onBack,
 }: {
-  game: GameState;
+  game: X01Game;
   backLabel: string;
   onBack: () => void;
 }) {

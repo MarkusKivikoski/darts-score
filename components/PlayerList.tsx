@@ -1,4 +1,4 @@
-import { isAcceptingDarts, type GameState } from "@/lib/dartsGame";
+import { isAcceptingDarts, type X01Game } from "@/lib/dartsGame";
 import { useScrollIntoViewOnChange } from "@/hooks/useScrollIntoViewOnChange";
 import ActivePlayerCard from "./ActivePlayerCard";
 import PlayerRow from "./PlayerRow";
@@ -13,7 +13,7 @@ export default function PlayerList({
   game,
   scrollMarginBottom,
 }: {
-  game: GameState;
+  game: X01Game;
   scrollMarginBottom: number;
 }) {
   const activeCardRef = useScrollIntoViewOnChange<HTMLDivElement>(

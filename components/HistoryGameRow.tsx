@@ -1,10 +1,10 @@
 import type { GameSummary, SavedGame } from "@/lib/gameHistory";
-import { matchSummary, placeLabel } from "@/lib/copy";
+import { gameSummary, placeLabel } from "@/lib/copy";
 import { useMessages } from "@/hooks/useMessages";
 
 const AVERAGE_DECIMALS = 1;
 
-/** One finished game: when, how it was played, the finishing order and the winner's average. */
+/** One finished game: when, how it was played, the finishing order and (X01) the winner's average. */
 export default function HistoryGameRow({
   saved,
   summary,
@@ -13,7 +13,8 @@ export default function HistoryGameRow({
 }: {
   saved: SavedGame;
   summary: GameSummary;
-  onOpen: () => void;
+  /** Absent for games with no stats screen (Killer). */
+  onOpen?: () => void;
   onDelete: () => void;
 }) {
   const messages = useMessages();
@@ -25,11 +26,16 @@ export default function HistoryGameRow({
 
   return (
     <li className="flex items-start gap-2 py-3">
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
+      <button
+        type="button"
+        onClick={onOpen}
+        disabled={!onOpen}
+        className="min-w-0 flex-1 text-left disabled:cursor-default"
+      >
         <div className="truncate text-xs text-zinc-500">
           <span className="tabular-nums">{messages.format.time(saved.finishedAt)}</span>
           {" · "}
-          {matchSummary(saved.game, messages)}
+          {gameSummary(saved.game, messages)}
         </div>
         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
           {summary.placings.map((placing) => (

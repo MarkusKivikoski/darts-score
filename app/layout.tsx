@@ -3,7 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { DEFAULT_LANGUAGE } from "@/lib/i18n/language";
 import { MESSAGES } from "@/lib/i18n/messages";
-import { APP_SHORT_NAME, THEME_COLORS } from "@/lib/constants";
+import { APP_NAME } from "@/lib/constants";
+import { DEFAULT_THEME, THEME_BOOT_SCRIPT, THEME_COLORS } from "@/lib/theme";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,18 +17,16 @@ const geistMono = Geist_Mono({
 });
 
 // The static HTML is in the default language; the client switches `lang` if
-// another language was picked on this device. The tab title is rendered by
-// `LanguageProvider` (a React <title>), so it can follow the language too.
+// another language was picked on this device. The name is never translated.
 export const metadata: Metadata = {
+  title: APP_NAME,
   description: MESSAGES[DEFAULT_LANGUAGE].appDescription,
-  appleWebApp: { title: APP_SHORT_NAME },
+  appleWebApp: { title: APP_NAME },
 };
 
+// `useTheme` updates this when the light theme is picked.
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
-    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
-  ],
+  themeColor: THEME_COLORS[DEFAULT_THEME],
 };
 
 export default function RootLayout({
@@ -38,8 +37,14 @@ export default function RootLayout({
   return (
     <html
       lang={DEFAULT_LANGUAGE}
+      data-theme={DEFAULT_THEME}
+      // The boot script and the language/theme hooks change attributes here before hydration.
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
         <main className="flex-1">{children}</main>
       </body>

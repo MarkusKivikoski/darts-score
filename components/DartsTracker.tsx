@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { GameConfig } from "@/lib/dartsGame";
+import { gameConfigFrom, type SetupDefaults } from "@/lib/gameMode";
+import type { PlayerRef } from "@/lib/players";
 import { useDartsGame } from "@/hooks/useDartsGame";
 import { useGameHistory } from "@/hooks/useGameHistory";
 import { usePersistedDartsSetup } from "@/hooks/usePersistedDartsSetup";
@@ -10,6 +11,7 @@ import AppHeader from "./AppHeader";
 import GameSetup from "./GameSetup";
 import GameView from "./GameView";
 import HistoryView from "./HistoryView";
+import SettingsView from "./SettingsView";
 import StatsView from "./StatsView";
 
 /**
@@ -21,7 +23,8 @@ type Screen =
   | { name: "play" }
   | { name: "gameStats" }
   | { name: "history" }
-  | { name: "savedGameStats"; gameId: string };
+  | { name: "savedGameStats"; gameId: string }
+  | { name: "settings" };
 
 const PLAY_SCREEN: Screen = { name: "play" };
 
@@ -52,14 +55,18 @@ export default function DartsTracker() {
     window.scrollTo({ top: 0 });
   }
 
-  function handleStart(config: GameConfig) {
-    saveSettings(config);
-    startGame(config);
+  function handleStart(setup: SetupDefaults, players: PlayerRef[]) {
+    saveSettings(setup);
+    startGame(gameConfigFrom(setup, players));
     setScreen(PLAY_SCREEN);
   }
 
   if (!hydrated) {
     return <div className="text-sm text-zinc-500">{messages.loading}</div>;
+  }
+
+  if (screen.name === "settings") {
+    return <SettingsView onBack={() => showScreen(PLAY_SCREEN)} />;
   }
 
   if (screen.name === "history") {
@@ -77,7 +84,7 @@ export default function DartsTracker() {
 
   if (screen.name === "savedGameStats") {
     const saved = history.find((entry) => entry.game.id === screen.gameId);
-    if (saved) {
+    if (saved?.game.mode === "x01") {
       return (
         <StatsView
           game={saved.game}
@@ -91,7 +98,10 @@ export default function DartsTracker() {
   if (!game) {
     return (
       <>
-        <AppHeader onOpenHistory={() => showScreen({ name: "history" })} />
+        <AppHeader
+          onOpenSettings={() => showScreen({ name: "settings" })}
+          onOpenHistory={() => showScreen({ name: "history" })}
+        />
         <GameSetup
           roster={roster}
           defaults={settings}
@@ -103,7 +113,7 @@ export default function DartsTracker() {
     );
   }
 
-  if (screen.name === "gameStats") {
+  if (screen.name === "gameStats" && game.mode === "x01") {
     return (
       <StatsView game={game} backLabel={messages.stats.back} onBack={() => showScreen(PLAY_SCREEN)} />
     );

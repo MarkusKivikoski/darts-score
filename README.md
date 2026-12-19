@@ -1,4 +1,4 @@
-# 🎯 Darts Score Tracker
+# 🎯 Dartsmax
 
 Score an X01 game (501/401/301/201 or a custom start) throw by throw, for any
 number of players. Choose the out-rule (**single / double / master out**), and

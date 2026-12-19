@@ -1,8 +1,7 @@
 import { useLocalStorageState } from "@/hooks/useLocalStorageState";
-import { normalizeMatchSettings, type MatchSettings } from "@/lib/dartsGame";
+import { DEFAULT_SETUP, normalizeSetupDefaults, type SetupDefaults } from "@/lib/gameMode";
 import { hasPlayerNamed, normalizeRoster, type PlayerRef } from "@/lib/players";
 import {
-  DEFAULT_MATCH_SETTINGS,
   LEGACY_ROSTER_STORAGE_KEY,
   ROSTER_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
@@ -13,10 +12,7 @@ const EMPTY_ROSTER: PlayerRef[] = [];
 /** v1 rosters were bare names; `normalizeRoster` reads both shapes. */
 const LEGACY_ROSTER = { storageKey: LEGACY_ROSTER_STORAGE_KEY, migrate: normalizeRoster };
 
-const normalizeStoredSettings = (stored: unknown): MatchSettings =>
-  normalizeMatchSettings(stored, DEFAULT_MATCH_SETTINGS);
-
-/** The saved player roster and the last-used match settings. */
+/** The saved player roster and the last-used game mode and settings. */
 export function usePersistedDartsSetup() {
   const { value: roster, setValue: setRoster } = useLocalStorageState({
     storageKey: ROSTER_STORAGE_KEY,
@@ -24,10 +20,10 @@ export function usePersistedDartsSetup() {
     normalize: normalizeRoster,
     legacy: LEGACY_ROSTER,
   });
-  const { value: settings, setValue: setSettings } = useLocalStorageState({
+  const { value: settings, setValue: saveSettings } = useLocalStorageState<SetupDefaults>({
     storageKey: SETTINGS_STORAGE_KEY,
-    defaultValue: DEFAULT_MATCH_SETTINGS,
-    normalize: normalizeStoredSettings,
+    defaultValue: DEFAULT_SETUP,
+    normalize: normalizeSetupDefaults,
   });
 
   function addPlayer(name: string) {
@@ -42,10 +38,6 @@ export function usePersistedDartsSetup() {
 
   function removePlayer(playerId: string) {
     setRoster((current) => current.filter((player) => player.id !== playerId));
-  }
-
-  function saveSettings({ startScore, outRule, format }: MatchSettings) {
-    setSettings({ startScore, outRule, format });
   }
 
   return { roster, settings, addPlayer, removePlayer, saveSettings };

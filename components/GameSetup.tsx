@@ -1,22 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { OUT_RULE_LABELS, type OutRule } from "@/lib/darts";
-import type { GameConfig, MatchSettings } from "@/lib/dartsGame";
+import { canStartWith, type GameMode, type SetupDefaults } from "@/lib/gameMode";
+import { MAX_KILLER_PLAYERS, MIN_KILLER_PLAYERS } from "@/lib/killer";
 import type { PlayerRef } from "@/lib/players";
-import { formatDraftFrom, toMatchFormat } from "@/lib/setupDraft";
+import { toMatchSettings, x01DraftFrom } from "@/lib/setupDraft";
 import { shuffled, withItemMoved } from "@/lib/utils";
-import ChoiceChip from "./ChoiceChip";
-import MatchFormatPicker from "./MatchFormatPicker";
+import GameModePicker from "./GameModePicker";
+import KillerSetupSections from "./KillerSetupSections";
 import PlayerRoster from "./PlayerRoster";
 import SetupSection from "./SetupSection";
-import StartScorePicker from "./StartScorePicker";
 import ThrowingOrder from "./ThrowingOrder";
+import X01SetupSections from "./X01SetupSections";
 import { useMessages } from "@/hooks/useMessages";
 
-const OUT_RULES: OutRule[] = ["double", "single", "master"];
-
-/** Pick players and their throwing order, the starting score, out rule and match format. */
+/** Pick players and their throwing order, then the game mode and its settings. */
 export default function GameSetup({
   roster,
   defaults,
@@ -25,22 +23,23 @@ export default function GameSetup({
   onStart,
 }: {
   roster: PlayerRef[];
-  defaults: MatchSettings;
+  defaults: SetupDefaults;
   onAddPlayer: (name: string) => void;
   onRemovePlayer: (playerId: string) => void;
-  onStart: (config: GameConfig) => void;
+  onStart: (setup: SetupDefaults, players: PlayerRef[]) => void;
 }) {
   const messages = useMessages();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [startScore, setStartScore] = useState(defaults.startScore);
-  const [outRule, setOutRule] = useState<OutRule>(defaults.outRule);
-  const [formatDraft, setFormatDraft] = useState(() => formatDraftFrom(defaults.format));
+  const [mode, setMode] = useState<GameMode>(defaults.mode);
+  const [x01Draft, setX01Draft] = useState(() => x01DraftFrom(defaults));
+  const [killerSetup, setKillerSetup] = useState(defaults.killer);
 
   // Derived each render, so a player removed from the roster drops out of the order.
   const throwingOrder = selectedIds.flatMap((playerId) =>
     roster.filter((player) => player.id === playerId),
   );
   const throwingOrderIds = throwingOrder.map((player) => player.id);
+  const canStart = canStartWith(mode, throwingOrder.length);
 
   function handleToggle(playerId: string) {
     setSelectedIds((current) =>
@@ -51,9 +50,16 @@ export default function GameSetup({
   }
 
   function handleStart() {
-    if (throwingOrder.length === 0) return;
-    onStart({ startScore, outRule, format: toMatchFormat(formatDraft), players: throwingOrder });
+    if (!canStart) return;
+    onStart({ ...toMatchSettings(x01Draft), mode, killer: killerSetup }, throwingOrder);
   }
+
+  const startLabel =
+    throwingOrder.length === 0
+      ? messages.setup.selectPlayers
+      : canStart
+        ? messages.setup.startGame(throwingOrder.length)
+        : messages.killer.needsPlayers(MIN_KILLER_PLAYERS, MAX_KILLER_PLAYERS);
 
   return (
     <div className="space-y-4">
@@ -74,32 +80,20 @@ export default function GameSetup({
         )}
       </SetupSection>
 
-      <SetupSection title={messages.setup.startingScore}>
-        <StartScorePicker value={startScore} onChange={setStartScore} />
-      </SetupSection>
-
-      <SetupSection title={messages.setup.finishingRule}>
-        <div className="flex flex-wrap gap-2">
-          {OUT_RULES.map((rule) => (
-            <ChoiceChip key={rule} isActive={outRule === rule} onClick={() => setOutRule(rule)}>
-              {OUT_RULE_LABELS[rule]}
-            </ChoiceChip>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-zinc-500">{messages.setup.outRuleDescriptions[outRule]}</p>
-      </SetupSection>
-
-      <SetupSection title={messages.setup.matchFormat}>
-        <MatchFormatPicker draft={formatDraft} onChange={setFormatDraft} />
-      </SetupSection>
+      <GameModePicker value={mode} onChange={setMode} />
+      {mode === "x01" ? (
+        <X01SetupSections draft={x01Draft} onChange={setX01Draft} />
+      ) : (
+        <KillerSetupSections setup={killerSetup} onChange={setKillerSetup} />
+      )}
 
       <button
         type="button"
         onClick={handleStart}
-        disabled={throwingOrder.length === 0}
+        disabled={!canStart}
         className="w-full rounded-xl bg-emerald-600 py-3.5 text-base font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-500 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-600"
       >
-        {throwingOrder.length === 0 ? messages.setup.selectPlayers : messages.setup.startGame(throwingOrder.length)}
+        {startLabel}
       </button>
     </div>
   );

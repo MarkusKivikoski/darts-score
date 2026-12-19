@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { isOneDartFinish, type Dart } from "@/lib/darts";
-import { createGame, throwDart, type GameState } from "@/lib/dartsGame";
+import { createGame, throwDart, type X01Game } from "@/lib/dartsGame";
 import { completedLegs, replayTurns } from "@/lib/dartsReplay";
 import { namedPlayers, TEST_GAME_IDENTITY } from "@/lib/testFixtures";
 
@@ -9,7 +9,7 @@ const double = (value: number): Dart => ({ value, multiplier: 2 });
 const treble = (value: number): Dart => ({ value, multiplier: 3 });
 const MISS: Dart = { value: 0, multiplier: 1 };
 
-const throwAll = (game: GameState, darts: Dart[]) => darts.reduce(throwDart, game);
+const throwAll = (game: X01Game, darts: Dart[]) => darts.reduce(throwDart, game);
 
 const twoLegGame = (startScore: number) =>
   createGame({

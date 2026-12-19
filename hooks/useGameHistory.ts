@@ -1,5 +1,5 @@
 import { useLocalStorageState } from "@/hooks/useLocalStorageState";
-import type { GameState } from "@/lib/dartsGame";
+import type { Game } from "@/lib/gameMode";
 import {
   EMPTY_HISTORY,
   mergeHistory,
@@ -24,7 +24,7 @@ export function useGameHistory() {
   });
 
   /** Save (or re-save, after an undo) a game that just reached its final standings. */
-  function saveFinishedGame(game: GameState) {
+  function saveFinishedGame(game: Game) {
     setHistory((current) => saveGame(current, game, new Date().toISOString()));
     requestPersistentStorage();
   }

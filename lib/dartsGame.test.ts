@@ -5,10 +5,10 @@ import {
   finishGame,
   normalizeMatchSettings,
   LEGACY_GAME_ID,
-  normalizeStoredGame,
+  normalizeStoredX01Game,
   playOnForPlaces,
   throwDart,
-  type GameState,
+  type X01Game,
 } from "@/lib/dartsGame";
 import { legacyPlayerId } from "@/lib/players";
 import { namedPlayers, TEST_GAME_IDENTITY } from "@/lib/testFixtures";
@@ -24,10 +24,10 @@ const newGame = (playerNames: string[], startScore = QUICK_START) =>
     TEST_GAME_IDENTITY,
   );
 
-const throwAll = (game: GameState, darts: Dart[]) => darts.reduce(throwDart, game);
-const missTurn = (game: GameState) => throwAll(game, [MISS, MISS, MISS]);
-const currentName = (game: GameState) => game.players[game.currentPlayer].name;
-const finishNames = (game: GameState) => game.finishOrder.map((index) => game.players[index].name);
+const throwAll = (game: X01Game, darts: Dart[]) => darts.reduce(throwDart, game);
+const missTurn = (game: X01Game) => throwAll(game, [MISS, MISS, MISS]);
+const currentName = (game: X01Game) => game.players[game.currentPlayer].name;
+const finishNames = (game: X01Game) => game.finishOrder.map((index) => game.players[index].name);
 
 describe("throwDart", () => {
   it("passes the turn after three darts and logs the turn", () => {
@@ -132,16 +132,16 @@ describe("match end and playing on for places", () => {
   });
 });
 
-describe("normalizeStoredGame", () => {
+describe("normalizeStoredX01Game", () => {
   it("returns null for the between-games null and for junk", () => {
-    expect(normalizeStoredGame(null)).toBeNull();
-    expect(normalizeStoredGame({ players: "nope" })).toBeNull();
-    expect(normalizeStoredGame("501")).toBeNull();
+    expect(normalizeStoredX01Game(null)).toBeNull();
+    expect(normalizeStoredX01Game({ players: "nope" })).toBeNull();
+    expect(normalizeStoredX01Game("501")).toBeNull();
   });
 
   it("round-trips a current save", () => {
     const game = missTurn(newGame(["Anna", "Ben"], 501));
-    expect(normalizeStoredGame(JSON.parse(JSON.stringify(game)))).toEqual(game);
+    expect(normalizeStoredX01Game(JSON.parse(JSON.stringify(game)))).toEqual(game);
   });
 
   it("migrates a v1 save that was playing on for places", () => {
@@ -166,7 +166,7 @@ describe("normalizeStoredGame", () => {
       placesEnded: false,
       message: "Playing on for places — keep throwing!",
     };
-    const game = normalizeStoredGame(legacy);
+    const game = normalizeStoredX01Game(legacy);
     expect(game?.phase).toBe("placesPlay");
     expect(game?.currentPlayer).toBe(2);
     expect(game?.currentDarts).toEqual([{ value: 20, multiplier: 3 }]);
@@ -177,7 +177,7 @@ describe("normalizeStoredGame", () => {
   });
 
   it("gives a save from before IDs the fallback game ID and name-based player IDs", () => {
-    const game = normalizeStoredGame({
+    const game = normalizeStoredX01Game({
       startScore: 501,
       outRule: "double",
       format: { kind: "single" },
@@ -189,7 +189,7 @@ describe("normalizeStoredGame", () => {
   });
 
   it("treats a v1 save with a winner and no placesEnded flag as finished", () => {
-    const game = normalizeStoredGame({
+    const game = normalizeStoredX01Game({
       startScore: 501,
       outRule: "double",
       format: { kind: "single" },

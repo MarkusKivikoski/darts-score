@@ -1,12 +1,11 @@
 import type { Ref } from "react";
-import { dartLabel, dartScore, DARTS_PER_TURN } from "@/lib/darts";
-import { lastTurnInLeg, type GameState } from "@/lib/dartsGame";
+import { dartScore, DARTS_PER_TURN } from "@/lib/darts";
+import { lastTurnInLeg, type X01Game } from "@/lib/dartsGame";
 import CheckoutHint from "./CheckoutHint";
+import DartSlots from "./DartSlots";
 import LastTurn from "./LastTurn";
 import LegsAndSets from "./LegsAndSets";
 import { useMessages } from "@/hooks/useMessages";
-
-const DART_SLOTS = Array.from({ length: DARTS_PER_TURN }, (_, slotIndex) => slotIndex);
 
 /** The thrower's expanded card: score, this turn's darts, checkout, last turn. */
 export default function ActivePlayerCard({
@@ -14,7 +13,7 @@ export default function ActivePlayerCard({
   ref,
   scrollMarginBottom,
 }: {
-  game: GameState;
+  game: X01Game;
   ref: Ref<HTMLDivElement>;
   scrollMarginBottom: number;
 }) {
@@ -40,23 +39,7 @@ export default function ActivePlayerCard({
       <div className="mt-1 flex items-end justify-between gap-3">
         <span className="text-5xl font-bold tabular-nums tracking-tight">{player.remaining}</span>
         <div className="flex flex-col items-end gap-1">
-          <div className="flex gap-1.5">
-            {DART_SLOTS.map((slotIndex) => {
-              const dart = game.currentDarts[slotIndex];
-              return (
-                <span
-                  key={slotIndex}
-                  className={`flex h-7 min-w-9 items-center justify-center rounded-md px-1.5 text-xs font-medium ${
-                    dart
-                      ? "bg-zinc-200 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100"
-                      : "border border-dashed border-zinc-300 text-zinc-300 dark:border-zinc-700 dark:text-zinc-600"
-                  }`}
-                >
-                  {dart ? dartLabel(dart) : "—"}
-                </span>
-              );
-            })}
-          </div>
+          <DartSlots darts={game.currentDarts} />
           <span className="text-xs text-zinc-500">
             {messages.game.thisTurn}{" "}
             <span className="font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">
