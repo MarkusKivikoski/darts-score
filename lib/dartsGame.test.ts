@@ -4,11 +4,14 @@ import {
   createGame,
   finishGame,
   normalizeMatchSettings,
+  LEGACY_GAME_ID,
   normalizeStoredGame,
   playOnForPlaces,
   throwDart,
   type GameState,
 } from "@/lib/dartsGame";
+import { legacyPlayerId } from "@/lib/players";
+import { namedPlayers, TEST_GAME_IDENTITY } from "@/lib/testFixtures";
 
 // 40 under double out: one D20 checks out, which keeps the scenarios short.
 const QUICK_START = 40;
@@ -16,7 +19,10 @@ const CHECKOUT: Dart = { value: 20, multiplier: 2 };
 const MISS: Dart = { value: 0, multiplier: 1 };
 
 const newGame = (playerNames: string[], startScore = QUICK_START) =>
-  createGame({ startScore, outRule: "double", format: { kind: "single" }, playerNames });
+  createGame(
+    { startScore, outRule: "double", format: { kind: "single" }, players: namedPlayers(playerNames) },
+    TEST_GAME_IDENTITY,
+  );
 
 const throwAll = (game: GameState, darts: Dart[]) => darts.reduce(throwDart, game);
 const missTurn = (game: GameState) => throwAll(game, [MISS, MISS, MISS]);
@@ -66,8 +72,8 @@ describe("throwDart", () => {
       startScore: QUICK_START,
       outRule: "double",
       format: { kind: "legs", legsToWin: 2 },
-      playerNames: ["Anna", "Ben"],
-    });
+      players: namedPlayers(["Anna", "Ben"]),
+    }, TEST_GAME_IDENTITY);
     const afterLeg = throwDart(game, CHECKOUT);
     expect(afterLeg.phase).toBe("playing");
     expect(afterLeg.players.map((player) => player.legs)).toEqual([1, 0]);
@@ -168,6 +174,18 @@ describe("normalizeStoredGame", () => {
       { playerIndex: 1, legNumber: 0, darts: [{ value: 20, multiplier: 1 }], scored: 0, isBust: true },
     ]);
     expect(game?.lastEvent).toBeNull();
+  });
+
+  it("gives a save from before IDs the fallback game ID and name-based player IDs", () => {
+    const game = normalizeStoredGame({
+      startScore: 501,
+      outRule: "double",
+      format: { kind: "single" },
+      players: [{ name: "Anna", remaining: 501, legs: 0, sets: 0 }],
+    });
+    expect(game?.id).toBe(LEGACY_GAME_ID);
+    expect(game?.startedAt).toBeNull();
+    expect(game?.players[0].id).toBe(legacyPlayerId("Anna"));
   });
 
   it("treats a v1 save with a winner and no placesEnded flag as finished", () => {

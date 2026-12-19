@@ -1,22 +1,38 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { GameConfig } from "@/lib/dartsGame";
-import { COPY } from "@/lib/copy";
 import { useDartsGame } from "@/hooks/useDartsGame";
+import { useGameHistory } from "@/hooks/useGameHistory";
 import { usePersistedDartsSetup } from "@/hooks/usePersistedDartsSetup";
+import { useMessages } from "@/hooks/useMessages";
+import AppHeader from "./AppHeader";
 import GameSetup from "./GameSetup";
 import GameView from "./GameView";
+import HistoryView from "./HistoryView";
 import StatsView from "./StatsView";
 
 /**
- * Setup screen until a game starts, then the game view (or its stats).
- * `intro` (the page's title and description) only shows on the setup screen,
- * so a game in progress gets the whole screen. Stats swap in place of the game
- * rather than on their own page, so the in-memory undo history survives.
+ * "play" is the setup screen or, during a game, the game itself. The other
+ * screens swap in place rather than on their own pages, so the game's
+ * in-memory undo stack survives a look at the stats.
  */
-export default function DartsTracker({ intro }: { intro: ReactNode }) {
+type Screen =
+  | { name: "play" }
+  | { name: "gameStats" }
+  | { name: "history" }
+  | { name: "savedGameStats"; gameId: string };
+
+const PLAY_SCREEN: Screen = { name: "play" };
+
+/**
+ * Setup screen until a game starts, then the game view. The title row only
+ * shows on the setup screen, so a game in progress gets the whole screen.
+ */
+export default function DartsTracker() {
+  const messages = useMessages();
   const { roster, settings, addPlayer, removePlayer, saveSettings } = usePersistedDartsSetup();
+  const { history, hasWriteFailed, saveFinishedGame, deleteGame, importBackup } = useGameHistory();
   const {
     game,
     hydrated,
@@ -28,29 +44,54 @@ export default function DartsTracker({ intro }: { intro: ReactNode }) {
     startGame,
     rematch,
     endGame,
-  } = useDartsGame();
+  } = useDartsGame({ onGameFinished: saveFinishedGame, onGameReopened: deleteGame });
+  const [screen, setScreen] = useState<Screen>(PLAY_SCREEN);
 
-  const [isShowingStats, setIsShowingStats] = useState(false);
+  function showScreen(next: Screen) {
+    setScreen(next);
+    window.scrollTo({ top: 0 });
+  }
 
   function handleStart(config: GameConfig) {
     saveSettings(config);
     startGame(config);
-    setIsShowingStats(false); // in case another tab ended the game while stats were open
-  }
-
-  function handleShowStats() {
-    setIsShowingStats(true);
-    window.scrollTo({ top: 0 });
+    setScreen(PLAY_SCREEN);
   }
 
   if (!hydrated) {
-    return <div className="text-sm text-zinc-500">{COPY.loading}</div>;
+    return <div className="text-sm text-zinc-500">{messages.loading}</div>;
+  }
+
+  if (screen.name === "history") {
+    return (
+      <HistoryView
+        history={history}
+        hasWriteFailed={hasWriteFailed}
+        onOpenGame={(gameId) => showScreen({ name: "savedGameStats", gameId })}
+        onDeleteGame={deleteGame}
+        onImport={importBackup}
+        onBack={() => showScreen(PLAY_SCREEN)}
+      />
+    );
+  }
+
+  if (screen.name === "savedGameStats") {
+    const saved = history.find((entry) => entry.game.id === screen.gameId);
+    if (saved) {
+      return (
+        <StatsView
+          game={saved.game}
+          backLabel={messages.history.backToHistory}
+          onBack={() => showScreen({ name: "history" })}
+        />
+      );
+    }
   }
 
   if (!game) {
     return (
       <>
-        {intro}
+        <AppHeader onOpenHistory={() => showScreen({ name: "history" })} />
         <GameSetup
           roster={roster}
           defaults={settings}
@@ -62,8 +103,10 @@ export default function DartsTracker({ intro }: { intro: ReactNode }) {
     );
   }
 
-  if (isShowingStats) {
-    return <StatsView game={game} onBack={() => setIsShowingStats(false)} />;
+  if (screen.name === "gameStats") {
+    return (
+      <StatsView game={game} backLabel={messages.stats.back} onBack={() => showScreen(PLAY_SCREEN)} />
+    );
   }
 
   return (
@@ -76,7 +119,7 @@ export default function DartsTracker({ intro }: { intro: ReactNode }) {
       onShowStandings={showStandings}
       onEndGame={endGame}
       onRematch={rematch}
-      onShowStats={handleShowStats}
+      onShowStats={() => showScreen({ name: "gameStats" })}
     />
   );
 }

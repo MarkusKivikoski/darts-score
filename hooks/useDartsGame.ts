@@ -20,12 +20,20 @@ function hapticForEvent(event: GameEvent | null): HapticKind {
   return event.kind === "playingOn" ? "dart" : "checkout";
 }
 
+type FinishedGameCallbacks = {
+  /** The game just reached its final standings. */
+  onGameFinished: (game: GameState) => void;
+  /** An undo took the game back out of its final standings. */
+  onGameReopened: (gameId: string) => void;
+};
+
 /**
  * The game in progress (persisted, so a reload or locked phone doesn't lose
- * it) plus an in-memory undo history. Every change — including stopping the
- * play-on early — goes through the history, so all of it can be undone.
+ * it) plus an in-memory undo stack. Every change — including stopping the
+ * play-on early — goes through the stack, so all of it can be undone. Reaching
+ * or leaving the final standings is reported so the game can be kept in history.
  */
-export function useDartsGame() {
+export function useDartsGame({ onGameFinished, onGameReopened }: FinishedGameCallbacks) {
   const {
     value: game,
     setValue: setGame,
@@ -35,15 +43,16 @@ export function useDartsGame() {
     defaultValue: null,
     normalize: normalizeStoredGame,
   });
-  const [history, setHistory] = useState<GameState[]>([]);
+  const [undoStack, setUndoStack] = useState<GameState[]>([]);
 
   /** Apply a transition and remember the old state; returns null if nothing changed. */
   function advance(transition: (current: GameState) => GameState): GameState | null {
     if (!game) return null;
     const next = transition(game);
     if (next === game) return null;
-    setHistory((previous) => [...previous, game]);
+    setUndoStack((previous) => [...previous, game]);
     setGame(next);
+    if (next.phase === "finished" && game.phase !== "finished") onGameFinished(next);
     return next;
   }
 
@@ -53,16 +62,17 @@ export function useDartsGame() {
   }
 
   function undo() {
-    const previous = history.at(-1);
-    if (!previous) return;
+    const previous = undoStack.at(-1);
+    if (!game || !previous) return;
     setGame(previous);
-    setHistory(history.slice(0, -1));
+    setUndoStack(undoStack.slice(0, -1));
+    if (game.phase === "finished" && previous.phase !== "finished") onGameReopened(game.id);
     triggerHaptic("undo");
   }
 
   function startGame(config: GameConfig) {
-    setHistory([]);
-    setGame(createGame(config));
+    setUndoStack([]);
+    setGame(createGame(config, { id: crypto.randomUUID(), startedAt: new Date().toISOString() }));
   }
 
   function rematch() {
@@ -71,19 +81,19 @@ export function useDartsGame() {
       startScore: game.startScore,
       outRule: game.outRule,
       format: game.format,
-      playerNames: game.players.map((player) => player.name),
+      players: game.players.map(({ id, name }) => ({ id, name })),
     });
   }
 
   function endGame() {
-    setHistory([]);
+    setUndoStack([]);
     setGame(null);
   }
 
   return {
     game,
     hydrated,
-    canUndo: history.length > 0,
+    canUndo: undoStack.length > 0,
     recordDart,
     undo,
     playOn: () => advance(playOnForPlaces),

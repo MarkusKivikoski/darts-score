@@ -3,15 +3,14 @@
 import { useRef } from "react";
 import type { Dart } from "@/lib/darts";
 import { isAcceptingDarts, type GameState } from "@/lib/dartsGame";
-import { COPY } from "@/lib/copy";
 import { ACTIVE_CARD_GAP_PX, SECONDARY_BUTTON_CLASS } from "@/lib/constants";
-import { STATS_COPY } from "@/lib/statsCopy";
 import { useElementHeight } from "@/hooks/useElementHeight";
 import GameInfoBar from "./GameInfoBar";
 import MatchActions from "./MatchActions";
 import NumberPad from "./NumberPad";
 import PlayerList from "./PlayerList";
 import StatusStrip from "./StatusStrip";
+import { useMessages } from "@/hooks/useMessages";
 
 /**
  * Fixed (not sticky) to the bottom of the screen, so the keys never shift
@@ -45,6 +44,7 @@ export default function GameView({
   onRematch: () => void;
   onShowStats: () => void;
 }) {
+  const messages = useMessages();
   const bottomPanelRef = useRef<HTMLDivElement>(null);
   const bottomPanelHeight = useElementHeight(bottomPanelRef);
 
@@ -59,7 +59,7 @@ export default function GameView({
       <PlayerList game={game} scrollMarginBottom={bottomPanelHeight + ACTIVE_CARD_GAP_PX} />
       {!isAcceptingDarts(game) && (
         <button type="button" onClick={onShowStats} className={`${SECONDARY_BUTTON_CLASS} w-full`}>
-          {STATS_COPY.matchStats}
+          {messages.stats.matchStats}
         </button>
       )}
 
@@ -71,15 +71,15 @@ export default function GameView({
             <NumberPad onDart={onDart} onUndo={onUndo} canUndo={canUndo} />
           ) : game.phase === "matchWon" ? (
             <MatchActions
-              primary={{ label: COPY.playOnForPlaces, onClick: onPlayOn }}
-              secondary={{ label: COPY.endGame, onClick: onShowStandings }}
+              primary={{ label: messages.game.playOnForPlaces, onClick: onPlayOn }}
+              secondary={{ label: messages.game.endGame, onClick: onShowStandings }}
               canUndo={canUndo}
               onUndo={onUndo}
             />
           ) : (
             <MatchActions
-              primary={{ label: COPY.rematch, onClick: onRematch }}
-              secondary={{ label: COPY.newGame, onClick: onEndGame }}
+              primary={{ label: messages.game.rematch, onClick: onRematch }}
+              secondary={{ label: messages.game.newGame, onClick: onEndGame }}
               canUndo={canUndo}
               onUndo={onUndo}
             />

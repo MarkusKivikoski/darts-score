@@ -20,7 +20,7 @@ export default function PlayerPicker({
     <div role="tablist" className="flex gap-1.5 overflow-x-auto pb-1">
       {players.map((player, playerIndex) => (
         <button
-          key={player.name}
+          key={player.id}
           type="button"
           role="tab"
           aria-selected={playerIndex === selectedIndex}

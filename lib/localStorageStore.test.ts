@@ -241,3 +241,26 @@ describe("handleStorageEvent", () => {
     expect(store.readValue(settingsOptions)).toBe(DEFAULT_SETTINGS);
   });
 });
+
+describe("hasWriteFailed", () => {
+  it("flags a key whose write didn't reach storage, and clears once one does", () => {
+    const storage = createFakeStorage();
+    let isFull = true;
+    const store = createLocalStorageStore(() => ({
+      getItem: storage.getItem,
+      setItem: (key: string, value: string) => {
+        if (isFull) throw new Error("QuotaExceededError");
+        storage.setItem(key, value);
+      },
+    }));
+
+    store.writeValue(settingsOptions, { theme: "dark" });
+    expect(store.hasWriteFailed(settingsOptions.storageKey)).toBe(true);
+    expect(store.readValue(settingsOptions)).toEqual({ theme: "dark" }); // still usable in memory
+
+    isFull = false;
+    store.writeValue(settingsOptions, { theme: "light" });
+    expect(store.hasWriteFailed(settingsOptions.storageKey)).toBe(false);
+    expect(storage.entries.get(settingsOptions.storageKey)).toBe(JSON.stringify({ theme: "light" }));
+  });
+});

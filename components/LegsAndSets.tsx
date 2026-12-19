@@ -1,6 +1,6 @@
 import type { MatchFormat } from "@/lib/darts";
 import type { GamePlayer } from "@/lib/dartsGame";
-import { COPY } from "@/lib/copy";
+import { useMessages } from "@/hooks/useMessages";
 
 /** "Sets 1 · Legs 2" — only the counters the match format actually uses. */
 export default function LegsAndSets({
@@ -10,19 +10,20 @@ export default function LegsAndSets({
   format: MatchFormat;
   player: GamePlayer;
 }) {
+  const messages = useMessages();
   if (format.kind === "single") return null;
   return (
     <span className="flex shrink-0 items-center gap-2 text-xs text-zinc-500">
       {format.kind === "sets" && (
         <span>
-          {COPY.sets}{" "}
+          {messages.game.sets}{" "}
           <span className="font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">
             {player.sets}
           </span>
         </span>
       )}
       <span>
-        {COPY.legs}{" "}
+        {messages.game.legs}{" "}
         <span className="font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">
           {player.legs}
         </span>

@@ -7,7 +7,9 @@
 // until something actually changes (a `useSyncExternalStore` requirement),
 // and in-memory state keeps working even when `setItem` throws (private
 // browsing, quota). localStorage itself is only re-read lazily after a
-// cross-tab `storage` event invalidates the entry.
+// cross-tab `storage` event invalidates the entry. A write that didn't reach
+// localStorage is remembered per key (`hasWriteFailed`), so callers can warn
+// that the data only lives in memory.
 
 export type StorageLike = Pick<Storage, "getItem" | "setItem">;
 
@@ -42,6 +44,7 @@ export function createLocalStorageStore(
 ) {
   const cacheByKey = new Map<string, CacheEntry>();
   const listenersByKey = new Map<string, Set<() => void>>();
+  const failedWriteKeys = new Set<string>();
 
   const notify = (storageKey: string): void => {
     listenersByKey.get(storageKey)?.forEach((listener) => listener());
@@ -82,6 +85,18 @@ export function createLocalStorageStore(
     return value;
   }
 
+  /** Whether `raw` reached storage — false when unavailable, full, or unserializable. */
+  function persistRaw(storageKey: string, raw: string | null): boolean {
+    const storage = getStorageArea();
+    if (raw === null || !storage) return false;
+    try {
+      storage.setItem(storageKey, raw);
+      return true;
+    } catch {
+      return false; // e.g. quota exceeded — the cache stays authoritative
+    }
+  }
+
   function writeValue<StoredValue>(
     options: StorageKeyOptions<StoredValue>,
     next: StoredValue | ((currentValue: StoredValue) => StoredValue),
@@ -99,13 +114,8 @@ export function createLocalStorageStore(
       /* unserializable value — keep it in memory only */
     }
     cacheByKey.set(options.storageKey, { raw, value });
-    if (raw !== null) {
-      try {
-        getStorageArea()?.setItem(options.storageKey, raw);
-      } catch {
-        /* storage may be unavailable — the cache stays authoritative */
-      }
-    }
+    if (persistRaw(options.storageKey, raw)) failedWriteKeys.delete(options.storageKey);
+    else failedWriteKeys.add(options.storageKey);
     notify(options.storageKey);
   }
 
@@ -142,5 +152,8 @@ export function createLocalStorageStore(
     notify(eventKey);
   }
 
-  return { readValue, writeValue, subscribe, handleStorageEvent };
+  /** True after the last write to this key failed to reach storage. */
+  const hasWriteFailed = (storageKey: string): boolean => failedWriteKeys.has(storageKey);
+
+  return { readValue, writeValue, hasWriteFailed, subscribe, handleStorageEvent };
 }

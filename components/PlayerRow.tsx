@@ -1,8 +1,8 @@
 import { lastTurnInLeg, type GameState } from "@/lib/dartsGame";
-import { MEDALS } from "@/lib/constants";
-import { ordinal } from "@/lib/utils";
+import { placeLabel } from "@/lib/copy";
 import LastTurn from "./LastTurn";
 import LegsAndSets from "./LegsAndSets";
+import { useMessages } from "@/hooks/useMessages";
 
 const CHAMPION_ROW_CLASS =
   "border-emerald-500 bg-emerald-50 dark:border-emerald-600 dark:bg-emerald-950/40";
@@ -12,6 +12,7 @@ const WAITING_ROW_CLASS = "border-zinc-200 bg-white dark:border-zinc-800 dark:bg
 
 /** A compact row for everyone who isn't throwing right now, with their last turn under the name. */
 export default function PlayerRow({ game, playerIndex }: { game: GameState; playerIndex: number }) {
+  const messages = useMessages();
   const player = game.players[playerIndex];
   const place = game.finishOrder.indexOf(playerIndex); // 0-based, -1 if still playing
   const hasFinished = place >= 0;
@@ -23,7 +24,7 @@ export default function PlayerRow({ game, playerIndex }: { game: GameState; play
     <div className={`flex items-center gap-3 rounded-xl border px-4 py-2.5 ${rowClass}`}>
       {hasFinished && (
         <span className="shrink-0 text-sm font-semibold text-zinc-500">
-          {MEDALS[place] ?? ordinal(place + 1)}
+          {placeLabel(place + 1, messages)}
         </span>
       )}
       <div className="min-w-0 flex-1">

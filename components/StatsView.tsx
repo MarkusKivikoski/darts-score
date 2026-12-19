@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { GameState } from "@/lib/dartsGame";
 import { matchStats, playerDarts } from "@/lib/dartsStats";
 import { matchSummary } from "@/lib/copy";
-import { STATS_COPY, statGroups, statTiles } from "@/lib/statsCopy";
+import { statGroups, statTiles } from "@/lib/statsCopy";
 import { TOP_BAR_BUTTON_CLASS } from "@/lib/constants";
 import DoublesBreakdown from "./DoublesBreakdown";
 import HotZoneCard from "./HotZoneCard";
@@ -12,12 +12,23 @@ import PlayerPicker from "./PlayerPicker";
 import StatSection from "./StatSection";
 import StatsComparisonTable from "./StatsComparisonTable";
 import StatTiles from "./StatTiles";
+import { useMessages } from "@/hooks/useMessages";
 
 /**
- * The whole stats screen for the game in progress (or just finished). Stats
- * are derived from the game on every change, so undo needs nothing special.
+ * The whole stats screen for one game — in progress, just finished, or from
+ * history. Stats are derived from the game on every change, so undo needs
+ * nothing special.
  */
-export default function StatsView({ game, onBack }: { game: GameState; onBack: () => void }) {
+export default function StatsView({
+  game,
+  backLabel,
+  onBack,
+}: {
+  game: GameState;
+  backLabel: string;
+  onBack: () => void;
+}) {
+  const messages = useMessages();
   const allStats = useMemo(() => matchStats(game), [game]);
   const [selectedPlayer, setSelectedPlayer] = useState(0);
   const darts = useMemo(() => playerDarts(game, selectedPlayer), [game, selectedPlayer]);
@@ -29,11 +40,11 @@ export default function StatsView({ game, onBack }: { game: GameState; onBack: (
     <div className="space-y-4 pb-8">
       <div className="flex items-center justify-between gap-3 text-xs text-zinc-500">
         <button type="button" onClick={onBack} className={TOP_BAR_BUTTON_CLASS}>
-          {STATS_COPY.back}
+          {backLabel}
         </button>
-        <span className="min-w-0 truncate">{matchSummary(game)}</span>
+        <span className="min-w-0 truncate">{matchSummary(game, messages)}</span>
       </div>
-      <h1 className="text-2xl font-semibold tracking-tight">{STATS_COPY.title}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{messages.stats.title}</h1>
 
       {game.players.length > 1 && (
         <StatsComparisonTable players={game.players} allStats={allStats} />
@@ -47,11 +58,11 @@ export default function StatsView({ game, onBack }: { game: GameState; onBack: (
       )}
 
       {stats.dartsThrown === 0 ? (
-        <p className="text-sm text-zinc-500">{STATS_COPY.noDarts}</p>
+        <p className="text-sm text-zinc-500">{messages.stats.noDarts}</p>
       ) : (
         <>
-          <StatTiles tiles={statTiles(stats)} />
-          {statGroups(stats, isMultiLeg).map((group) => (
+          <StatTiles tiles={statTiles(stats, messages)} />
+          {statGroups(stats, isMultiLeg, messages).map((group) => (
             <StatSection key={group.title} title={group.title} rows={group.rows} />
           ))}
           {doubles.length > 0 && <DoublesBreakdown doubles={doubles} />}

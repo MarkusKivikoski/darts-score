@@ -26,13 +26,13 @@ export default function PlayerList({
       {game.players.map((player, playerIndex) =>
         isThrowing && playerIndex === game.currentPlayer ? (
           <ActivePlayerCard
-            key={player.name}
+            key={player.id}
             ref={activeCardRef}
             game={game}
             scrollMarginBottom={scrollMarginBottom}
           />
         ) : (
-          <PlayerRow key={player.name} game={game} playerIndex={playerIndex} />
+          <PlayerRow key={player.id} game={game} playerIndex={playerIndex} />
         ),
       )}
     </div>

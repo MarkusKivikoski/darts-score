@@ -3,6 +3,7 @@
 // to the previous object". The scoring rules themselves live in `lib/darts.ts`.
 
 import { asFiniteNumber, asRecord, asString } from "@/lib/utils";
+import { legacyPlayerId, type PlayerRef } from "@/lib/players";
 import {
   applyDart,
   applyLegWin,
@@ -22,9 +23,16 @@ export type MatchSettings = {
   format: MatchFormat;
 };
 
-export type GameConfig = MatchSettings & { playerNames: string[] };
+export type GameConfig = MatchSettings & { players: PlayerRef[] };
+
+/** Minted by the caller (randomness and clocks stay out of this module). */
+export type GameIdentity = { id: string; startedAt: string };
+
+/** The ID given to a game saved before games had IDs — there can only be one such game. */
+export const LEGACY_GAME_ID = "legacy-game";
 
 export type GamePlayer = {
+  id: string;
   name: string;
   remaining: number;
   legs: number;
@@ -58,6 +66,9 @@ export type GameEvent =
   | { kind: "playingOn" };
 
 export type GameState = MatchSettings & {
+  id: string;
+  /** ISO timestamp; null for a game saved before this was recorded. */
+  startedAt: string | null;
   initialStarter: number;
   players: GamePlayer[];
   legNumber: number; // legs completed so far (drives starter rotation)
@@ -70,13 +81,16 @@ export type GameState = MatchSettings & {
   lastEvent: GameEvent | null;
 };
 
-export function createGame(config: GameConfig): GameState {
+export function createGame(config: GameConfig, identity: GameIdentity): GameState {
   return {
+    id: identity.id,
+    startedAt: identity.startedAt,
     startScore: config.startScore,
     outRule: config.outRule,
     format: config.format,
     initialStarter: 0,
-    players: config.playerNames.map((name) => ({
+    players: config.players.map(({ id, name }) => ({
+      id,
       name,
       remaining: config.startScore,
       legs: 0,
@@ -321,6 +335,7 @@ function normalizePlayer(stored: unknown, startScore: number): GamePlayer | null
   const name = asString(record?.name, "").trim();
   if (!record || !name) return null;
   return {
+    id: asString(record.id, "") || legacyPlayerId(name),
     name,
     remaining: asFiniteNumber(record.remaining, startScore),
     legs: asFiniteNumber(record.legs, 0),
@@ -392,6 +407,8 @@ export function normalizeStoredGame(stored: unknown): GameState | null {
   const currentPlayer = storedCurrent >= 0 && storedCurrent < players.length ? storedCurrent : 0;
   const phase = normalizePhase(record);
   return {
+    id: asString(record.id, "") || LEGACY_GAME_ID,
+    startedAt: typeof record.startedAt === "string" ? record.startedAt : null,
     startScore,
     outRule: record.outRule,
     format,

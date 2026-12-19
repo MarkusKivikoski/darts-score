@@ -1,6 +1,6 @@
 import { dartLabel } from "@/lib/darts";
 import type { TurnRecord } from "@/lib/dartsGame";
-import { COPY } from "@/lib/copy";
+import { useMessages } from "@/hooks/useMessages";
 
 /**
  * "card" — the thrower's card: "Last: T20 20 5 (85)" on its own line.
@@ -21,9 +21,10 @@ export default function LastTurn({
   turn: TurnRecord;
   variant?: LastTurnVariant;
 }) {
+  const messages = useMessages();
   return (
     <div className={`flex flex-wrap items-center text-xs text-zinc-400 ${VARIANT_CLASSES[variant]}`}>
-      {variant === "card" && <span>{COPY.last}:</span>}
+      {variant === "card" && <span>{messages.game.last}:</span>}
       {turn.darts.map((dart, dartIndex) => (
         <span
           key={dartIndex}
@@ -33,7 +34,7 @@ export default function LastTurn({
         </span>
       ))}
       <span className="font-semibold tabular-nums">
-        {turn.isBust ? COPY.bust : `(${turn.scored})`}
+        {turn.isBust ? messages.game.bust : `(${turn.scored})`}
       </span>
     </div>
   );

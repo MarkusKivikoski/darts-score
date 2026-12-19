@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { Dart, MatchFormat, OutRule } from "@/lib/darts";
 import { createGame, throwDart, type GameState } from "@/lib/dartsGame";
 import { matchStats } from "@/lib/dartsStats";
+import { namedPlayers, TEST_GAME_IDENTITY } from "@/lib/testFixtures";
 
 const single = (value: number): Dart => ({ value, multiplier: 1 });
 const double = (value: number): Dart => ({ value, multiplier: 2 });
@@ -15,7 +16,7 @@ const newGame = (
   startScore: number,
   format: MatchFormat = { kind: "single" },
   outRule: OutRule = "double",
-) => createGame({ startScore, outRule, format, playerNames: ["Anna", "Ben"] });
+) => createGame({ startScore, outRule, format, players: namedPlayers(["Anna", "Ben"]) }, TEST_GAME_IDENTITY);
 
 describe("matchStats — scoring", () => {
   // Anna scores 180, 100, 77 and 60; Ben misses everything.

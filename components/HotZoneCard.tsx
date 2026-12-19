@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import { countHits } from "@/lib/dartboard";
 import { dartLabel, type Dart } from "@/lib/darts";
-import { areaName, areaShortLabel, hitsLabel, STATS_COPY } from "@/lib/statsCopy";
+import { areaName, areaShortLabel, hitsLabel } from "@/lib/statsCopy";
 import { CARD_CLASS } from "@/lib/constants";
 import Dartboard from "./Dartboard";
 import HeatLegend from "./HeatLegend";
+import { useMessages } from "@/hooks/useMessages";
 
 /** How many of the busiest areas to list under the board. */
 const MOST_HIT_LIMIT = 5;
@@ -16,14 +17,15 @@ const MOST_HIT_LIMIT = 5;
  * a "most hit" list that says in text what the colours show.
  */
 export default function HotZoneCard({ darts }: { darts: Dart[] }) {
+  const messages = useMessages();
   const hits = useMemo(() => countHits(darts), [darts]);
   const [selectedDart, setSelectedDart] = useState<Dart | null>(null);
   const selectedCount = selectedDart ? (hits.byArea.get(dartLabel(selectedDart)) ?? 0) : 0;
 
   return (
     <section className={`${CARD_CLASS} p-4`}>
-      <h2 className="text-sm font-semibold">{STATS_COPY.hotZones}</h2>
-      <p className="mb-3 text-xs text-zinc-400">{STATS_COPY.hotZonesHint}</p>
+      <h2 className="text-sm font-semibold">{messages.stats.hotZones}</h2>
+      <p className="mb-3 text-xs text-zinc-400">{messages.stats.hotZonesHint}</p>
 
       <Dartboard hits={hits} selectedDart={selectedDart} onSelect={setSelectedDart} />
 
@@ -32,7 +34,7 @@ export default function HotZoneCard({ darts }: { darts: Dart[] }) {
           <>
             <span className="font-semibold">{areaName(selectedDart)}</span>
             {" · "}
-            {hitsLabel(selectedCount, hits.total)}
+            {hitsLabel(selectedCount, hits.total, messages)}
           </>
         )}
       </p>
@@ -40,7 +42,7 @@ export default function HotZoneCard({ darts }: { darts: Dart[] }) {
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <HeatLegend />
         <span className="text-xs text-zinc-500">
-          {STATS_COPY.misses}{" "}
+          {messages.stats.misses}{" "}
           <span className="font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">
             {hits.misses}
           </span>
@@ -49,7 +51,7 @@ export default function HotZoneCard({ darts }: { darts: Dart[] }) {
 
       {hits.ranked.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-zinc-500">{STATS_COPY.mostHit}</span>
+          <span className="text-zinc-500">{messages.stats.mostHit}</span>
           {hits.ranked.slice(0, MOST_HIT_LIMIT).map((area) => (
             <span
               key={dartLabel(area.dart)}
@@ -60,7 +62,7 @@ export default function HotZoneCard({ darts }: { darts: Dart[] }) {
           ))}
         </div>
       )}
-      <p className="mt-2 text-xs text-zinc-400">{STATS_COPY.singleBedsNote}</p>
+      <p className="mt-2 text-xs text-zinc-400">{messages.stats.singleBedsNote}</p>
     </section>
   );
 }

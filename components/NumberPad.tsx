@@ -8,17 +8,17 @@ import {
   type Dart,
   type Multiplier,
 } from "@/lib/darts";
-import { COPY } from "@/lib/copy";
 import { PAD_KEY_CLASS, PAD_NUMBER_KEY_CLASS } from "@/lib/constants";
 import { triggerHaptic } from "@/lib/utils";
+import { useMessages } from "@/hooks/useMessages";
 
 const NUMBERS = Array.from({ length: HIGHEST_NUMBER }, (_, index) => index + 1);
 
 const MULTIPLIER_PREFIX: Record<Multiplier, string> = { 1: "", 2: "D", 3: "T" };
 
-const MULTIPLIER_TOGGLES: { multiplier: Multiplier; label: string }[] = [
-  { multiplier: 2, label: COPY.double },
-  { multiplier: 3, label: COPY.triple },
+const MULTIPLIER_TOGGLES: { multiplier: Multiplier; labelKey: "double" | "triple" }[] = [
+  { multiplier: 2, labelKey: "double" },
+  { multiplier: 3, labelKey: "triple" },
 ];
 
 const TOGGLE_ACTIVE_CLASS = "border-violet-600 bg-violet-600 text-white";
@@ -38,6 +38,7 @@ export default function NumberPad({
   onUndo: () => void;
   canUndo: boolean;
 }) {
+  const messages = useMessages();
   const [multiplier, setMultiplier] = useState<Multiplier>(1);
 
   function throwAndReset(dart: Dart) {
@@ -75,7 +76,7 @@ export default function NumberPad({
               multiplier === toggle.multiplier ? TOGGLE_ACTIVE_CLASS : TOGGLE_IDLE_CLASS
             }`}
           >
-            {toggle.label}
+            {messages.game[toggle.labelKey]}
           </button>
         ))}
         <button
@@ -84,14 +85,14 @@ export default function NumberPad({
           onClick={() => throwAndReset({ value: BULL_VALUE, multiplier: multiplier === 2 ? 2 : 1 })}
           className={`${PAD_KEY_CLASS} ${PAD_NUMBER_KEY_CLASS} text-sm disabled:opacity-30`}
         >
-          {multiplier === 2 ? COPY.bullseye : COPY.outerBull}
+          {multiplier === 2 ? messages.game.bullseye : messages.game.outerBull}
         </button>
         <button
           type="button"
           onClick={() => throwAndReset({ value: MISS_VALUE, multiplier: 1 })}
           className={`${PAD_KEY_CLASS} ${PAD_NUMBER_KEY_CLASS} text-sm`}
         >
-          {COPY.miss}
+          {messages.game.miss}
         </button>
         <button
           type="button"
@@ -99,7 +100,7 @@ export default function NumberPad({
           disabled={!canUndo}
           className={`${PAD_KEY_CLASS} border-amber-300 bg-amber-50 text-sm text-amber-700 hover:bg-amber-100 disabled:opacity-30 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300`}
         >
-          {COPY.undo}
+          {messages.game.undo}
         </button>
       </div>
     </div>

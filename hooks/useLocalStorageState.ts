@@ -40,6 +40,8 @@ type LocalStorageState<StoredValue> = {
   setValue: Dispatch<SetStateAction<StoredValue>>;
   /** False during prerender and the hydration render, true afterwards. */
   hydrated: boolean;
+  /** The last write only reached memory (storage full or unavailable). */
+  hasWriteFailed: boolean;
 };
 
 /**
@@ -58,16 +60,24 @@ export function useLocalStorageState<StoredValue>(
 ): LocalStorageState<StoredValue> {
   const { storageKey, defaultValue, normalize, legacy } = options;
 
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      ensureStorageListener();
+      return browserStore.subscribe(storageKey, onStoreChange);
+    },
+    [storageKey],
+  );
+
   const value = useSyncExternalStore(
-    useCallback(
-      (onStoreChange: () => void) => {
-        ensureStorageListener();
-        return browserStore.subscribe(storageKey, onStoreChange);
-      },
-      [storageKey],
-    ),
+    subscribe,
     () => browserStore.readValue({ storageKey, defaultValue, normalize, legacy }),
     () => defaultValue,
+  );
+
+  const hasWriteFailed = useSyncExternalStore(
+    subscribe,
+    () => browserStore.hasWriteFailed(storageKey),
+    serverSnapshot,
   );
 
   const setValue = useCallback<Dispatch<SetStateAction<StoredValue>>>(
@@ -82,5 +92,5 @@ export function useLocalStorageState<StoredValue>(
     serverSnapshot,
   );
 
-  return { value, setValue, hydrated };
+  return { value, setValue, hydrated, hasWriteFailed };
 }

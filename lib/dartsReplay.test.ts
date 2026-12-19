@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { isOneDartFinish, type Dart } from "@/lib/darts";
 import { createGame, throwDart, type GameState } from "@/lib/dartsGame";
 import { completedLegs, replayTurns } from "@/lib/dartsReplay";
+import { namedPlayers, TEST_GAME_IDENTITY } from "@/lib/testFixtures";
 
 const single = (value: number): Dart => ({ value, multiplier: 1 });
 const double = (value: number): Dart => ({ value, multiplier: 2 });
@@ -15,8 +16,8 @@ const twoLegGame = (startScore: number) =>
     startScore,
     outRule: "double",
     format: { kind: "legs", legsToWin: 2 },
-    playerNames: ["Anna", "Ben"],
-  });
+    players: namedPlayers(["Anna", "Ben"]),
+  }, TEST_GAME_IDENTITY);
 
 describe("isOneDartFinish", () => {
   it("follows the out rule", () => {

@@ -1,5 +1,5 @@
-import { COPY } from "@/lib/copy";
 import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS, UNDO_BUTTON_CLASS } from "@/lib/constants";
+import { useMessages } from "@/hooks/useMessages";
 
 type Action = { label: string; onClick: () => void };
 
@@ -15,6 +15,7 @@ export default function MatchActions({
   canUndo: boolean;
   onUndo: () => void;
 }) {
+  const messages = useMessages();
   return (
     <div className="space-y-2">
       <div className="flex gap-2">
@@ -27,7 +28,7 @@ export default function MatchActions({
       </div>
       {canUndo && (
         <button type="button" onClick={onUndo} className={UNDO_BUTTON_CLASS}>
-          {COPY.undo}
+          {messages.game.undo}
         </button>
       )}
     </div>

@@ -1,32 +1,10 @@
+// Turns game state into text, in whichever language's messages are passed in.
+// The words themselves live in `lib/i18n/messages.*.ts`.
+
 import { OUT_RULE_LABELS, type MatchFormat } from "@/lib/darts";
 import type { GameEvent, GamePlayer, GameState } from "@/lib/dartsGame";
-import { ordinal } from "./utils";
-
-export const COPY = {
-  loading: "Loading…",
-  endGame: "End game",
-  stopPlayingOn: "Stop & show standings",
-  confirmEndGame: "End the game now? The current scores will be lost.",
-  confirmStopPlayingOn:
-    "Stop playing on and show the standings as they are? You can undo this.",
-  playOnForPlaces: "Play on for places",
-  rematch: "Rematch",
-  newGame: "New game",
-  undo: "↶ Undo",
-  checkout: "Checkout",
-  alternativesPrefix: "or",
-  thisTurn: "this turn",
-  last: "Last",
-  bust: "Bust",
-  legs: "Legs",
-  sets: "Sets",
-  miss: "Miss",
-  double: "Double",
-  triple: "Triple",
-  outerBull: "25",
-  bullseye: "Bull",
-  finalStandings: "Final standings",
-};
+import { MEDALS } from "@/lib/constants";
+import type { Messages } from "@/lib/i18n/messages";
 
 export type EventTone = "bust" | "success" | "neutral";
 
@@ -43,45 +21,51 @@ export function eventTone(event: GameEvent): EventTone {
   return event.kind === "playingOn" ? "neutral" : "success";
 }
 
-export function eventMessage(event: GameEvent, players: GamePlayer[]): string {
+export function eventMessage(event: GameEvent, players: GamePlayer[], messages: Messages): string {
+  const { events } = messages;
   switch (event.kind) {
     case "bust":
-      return `${players[event.playerIndex].name} bust — back to ${event.backTo}`;
+      return events.bust(players[event.playerIndex].name, event.backTo);
     case "legWon":
-      return `${players[event.playerIndex].name} wins the leg!`;
+      return events.legWon(players[event.playerIndex].name);
     case "setWon":
-      return `${players[event.playerIndex].name} takes the set!`;
+      return events.setWon(players[event.playerIndex].name);
     case "matchWon":
       return event.canPlayOn
-        ? `🏆 ${players[event.playerIndex].name} wins! Play on for places?`
-        : `🏆 ${players[event.playerIndex].name} wins!`;
+        ? events.matchWonPlayOn(players[event.playerIndex].name)
+        : events.matchWon(players[event.playerIndex].name);
     case "placeDecided":
-      return `${players[event.playerIndex].name} finishes ${ordinal(event.place)}`;
+      return events.placeDecided(players[event.playerIndex].name, event.place);
     case "standingsDecided":
-      return "Final standings decided!";
+      return events.standingsDecided;
     case "playingOn":
-      return "Playing on for places — keep throwing!";
+      return events.playingOn;
   }
 }
 
 /** Status line when no event is showing, e.g. right after a reload. */
-export function idleStatus(game: GameState): string {
+export function idleStatus(game: GameState, messages: Messages): string {
   switch (game.phase) {
     case "playing":
     case "placesPlay":
-      return `${game.players[game.currentPlayer].name} to throw`;
+      return messages.events.toThrow(game.players[game.currentPlayer].name);
     case "matchWon":
-      return `🏆 ${game.players[game.finishOrder[0]].name} wins! Play on for places?`;
+      return messages.events.matchWonPlayOn(game.players[game.finishOrder[0]].name);
     case "finished":
-      return COPY.finalStandings;
+      return messages.game.finalStandings;
   }
 }
 
-export function formatLabel(format: MatchFormat): string {
-  if (format.kind === "single") return "Single leg";
-  if (format.kind === "legs") return `First to ${format.legsToWin} legs`;
-  return `Sets · ${format.legsPerSet} legs/set, first to ${format.setsToWin}`;
+export function formatLabel(format: MatchFormat, messages: Messages): string {
+  if (format.kind === "single") return messages.formats.singleLeg;
+  if (format.kind === "legs") return messages.formats.firstToLegs(format.legsToWin);
+  return messages.formats.sets(format.legsPerSet, format.setsToWin);
 }
 
-export const matchSummary = (game: GameState): string =>
-  [game.startScore, OUT_RULE_LABELS[game.outRule], formatLabel(game.format)].join(" · ");
+/** "501 · Double out · First to 3 legs" — out rules are darts terms, the same in every language. */
+export const matchSummary = (game: GameState, messages: Messages): string =>
+  [game.startScore, OUT_RULE_LABELS[game.outRule], formatLabel(game.format, messages)].join(" · ");
+
+/** 🥇 🥈 🥉 for the podium (1-based place), then "4th" / "4." and so on. */
+export const placeLabel = (place: number, messages: Messages): string =>
+  MEDALS[place - 1] ?? messages.ordinal(place);

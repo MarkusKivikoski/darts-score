@@ -1,9 +1,9 @@
 "use client";
 
 import type { GameState } from "@/lib/dartsGame";
-import { COPY, matchSummary } from "@/lib/copy";
-import { STATS_COPY } from "@/lib/statsCopy";
+import { matchSummary } from "@/lib/copy";
 import { TOP_BAR_BUTTON_CLASS } from "@/lib/constants";
+import { useMessages } from "@/hooks/useMessages";
 
 /**
  * Match settings plus the stats and "end" controls, kept up here — well away
@@ -20,11 +20,12 @@ export default function GameInfoBar({
   onStopPlayingOn: () => void;
   onShowStats: () => void;
 }) {
+  const messages = useMessages();
   const endAction =
     game.phase === "playing"
-      ? { label: COPY.endGame, question: COPY.confirmEndGame, onConfirm: onEndGame }
+      ? { label: messages.game.endGame, question: messages.game.confirmEndGame, onConfirm: onEndGame }
       : game.phase === "placesPlay"
-        ? { label: COPY.stopPlayingOn, question: COPY.confirmStopPlayingOn, onConfirm: onStopPlayingOn }
+        ? { label: messages.game.stopPlayingOn, question: messages.game.confirmStopPlayingOn, onConfirm: onStopPlayingOn }
         : null;
 
   function handleEndClick() {
@@ -33,10 +34,10 @@ export default function GameInfoBar({
 
   return (
     <div className="flex items-center justify-between gap-3 text-xs text-zinc-500">
-      <span className="min-w-0 truncate">{matchSummary(game)}</span>
+      <span className="min-w-0 truncate">{matchSummary(game, messages)}</span>
       <div className="flex shrink-0 gap-1.5">
         <button type="button" onClick={onShowStats} className={TOP_BAR_BUTTON_CLASS}>
-          {STATS_COPY.openStats}
+          {messages.stats.openStats}
         </button>
         {endAction && (
           <button type="button" onClick={handleEndClick} className={TOP_BAR_BUTTON_CLASS}>

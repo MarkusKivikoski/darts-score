@@ -1,8 +1,11 @@
 import type { MatchSettings } from "@/lib/dartsGame";
 
-export const ROSTER_STORAGE_KEY = "darts-score.roster.v1";
+/** v2 stores `{ id, name }` players; v1 stored bare names. */
+export const ROSTER_STORAGE_KEY = "darts-score.roster.v2";
+export const LEGACY_ROSTER_STORAGE_KEY = "darts-score.roster.v1";
 export const SETTINGS_STORAGE_KEY = "darts-score.config.v1";
 export const GAME_STORAGE_KEY = "darts-score.game.v1";
+export const HISTORY_STORAGE_KEY = "darts-score.history.v1";
 
 export const DEFAULT_MATCH_SETTINGS: MatchSettings = {
   startScore: 501,
@@ -66,3 +69,7 @@ export const HEAT_STEP_CLASSES = [
 ];
 
 export const UNHIT_AREA_CLASS = "fill-zinc-100 dark:fill-zinc-800";
+
+export const BACKUP_FILE_PREFIX = "darts-history-";
+export const BACKUP_MIME_TYPE = "application/json";
+export const BACKUP_FILE_ACCEPT = "application/json,.json";

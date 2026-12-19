@@ -1,5 +1,5 @@
-// Labels, explanations and formatting for the stats screen. The numbers
-// themselves come from `dartsStats.ts`; this file only decides how they read.
+// Turns stats into rows of text for the stats screen, in the language of the
+// messages passed in. The numbers come from `dartsStats.ts`.
 
 import { BULL_VALUE, dartLabel, MAX_CHECKOUT, type Dart } from "@/lib/darts";
 import {
@@ -11,26 +11,7 @@ import {
   type Ratio,
   type ScoreCount,
 } from "@/lib/dartsStats";
-import { formatDecimal, formatPercent } from "@/lib/utils";
-
-export const STATS_COPY = {
-  openStats: "📊 Stats",
-  matchStats: "📊 Match stats",
-  title: "Match stats",
-  back: "← Back to game",
-  atAGlance: "At a glance",
-  noDarts: "No darts thrown yet — stats appear after the first full turn.",
-  doubles: "Doubles",
-  doublesHint: "Darts thrown at each finishing double, and how many went in.",
-  favourite: "Favourite",
-  hotZones: "Hot zones",
-  hotZonesHint: "Where the darts landed — tap an area for its count.",
-  singleBedsNote: "Inner and outer singles aren't told apart, so they share a colour.",
-  fewer: "Fewer",
-  more: "More",
-  misses: "Misses",
-  mostHit: "Most hit",
-};
+import type { Messages } from "@/lib/i18n/messages";
 
 const EMPTY = "—";
 const AVERAGE_DECIMALS = 1;
@@ -38,24 +19,28 @@ const AVERAGE_DECIMALS = 1;
 export type StatRow = { label: string; value: string; hint?: string };
 export type StatGroup = { title: string; rows: StatRow[] };
 
-const formatAverage = (value: number | null) => formatDecimal(value, AVERAGE_DECIMALS) ?? EMPTY;
+const formatAverage = (value: number | null, messages: Messages) =>
+  messages.format.decimal(value, AVERAGE_DECIMALS) ?? EMPTY;
 const formatCount = (value: number | null) => (value === null ? EMPTY : String(value));
 
-function formatRatio({ hits, attempts }: Ratio): string {
-  const percent = formatPercent(hits, attempts);
+function formatRatio({ hits, attempts }: Ratio, messages: Messages): string {
+  const percent = messages.format.percent(hits, attempts);
   return percent ? `${percent} (${hits}/${attempts})` : EMPTY;
 }
 
-const formatDarts = (value: number | null) =>
-  value === null ? EMPTY : `${formatDecimal(value, Number.isInteger(value) ? 0 : AVERAGE_DECIMALS)} darts`;
+function formatDarts(value: number | null, messages: Messages): string {
+  if (value === null) return EMPTY;
+  const decimals = Number.isInteger(value) ? 0 : AVERAGE_DECIMALS;
+  return messages.stats.darts(messages.format.decimal(value, decimals) ?? EMPTY, value);
+}
 
 const formatScoreCounts = (scores: ScoreCount[]) =>
   scores.length > 0 ? scores.map(({ score, count }) => `${score} ×${count}`).join(" · ") : EMPTY;
 
-/** "Treble 20", "Single 5", "Bullseye" — for the hot-zone readout. */
+/** "Triple 20", "Single 5", "Bullseye" — darts terms, so the same in every language. */
 export function areaName(dart: Dart): string {
   if (dart.value === BULL_VALUE) return dart.multiplier === 2 ? "Bullseye" : "Outer bull";
-  const ring = dart.multiplier === 3 ? "Treble" : dart.multiplier === 2 ? "Double" : "Single";
+  const ring = dart.multiplier === 3 ? "Triple" : dart.multiplier === 2 ? "Double" : "Single";
   return `${ring} ${dart.value}`;
 }
 
@@ -66,84 +51,90 @@ export const areaShortLabel = (dart: Dart): string =>
 export const doubleLabel = (value: number): string =>
   value === BULL_VALUE ? "Bull" : `D${value}`;
 
-export const hitsLabel = (count: number, total: number): string =>
-  `${count} ${count === 1 ? "hit" : "hits"} (${formatPercent(count, total) ?? EMPTY} of darts)`;
+export const hitsLabel = (count: number, total: number, messages: Messages): string =>
+  messages.stats.hits(count, messages.format.percent(count, total) ?? EMPTY);
 
-export function statTiles(stats: PlayerStats): StatRow[] {
+export function statTiles(stats: PlayerStats, messages: Messages): StatRow[] {
+  const { labels } = messages.stats;
+  const { checkout } = stats.finishing;
   return [
-    { label: "3-dart average", value: formatAverage(stats.scoring.threeDartAverage) },
-    { label: "First 9 average", value: formatAverage(stats.scoring.firstNineAverage) },
-    {
-      label: "Checkout",
-      value:
-        formatPercent(stats.finishing.checkout.hits, stats.finishing.checkout.attempts) ?? EMPTY,
-    },
-    { label: "Highest checkout", value: formatCount(stats.finishing.highestCheckout) },
+    { label: labels.threeDartAverage, value: formatAverage(stats.scoring.threeDartAverage, messages) },
+    { label: labels.firstNineAverage, value: formatAverage(stats.scoring.firstNineAverage, messages) },
+    { label: labels.checkout, value: messages.format.percent(checkout.hits, checkout.attempts) ?? EMPTY },
+    { label: labels.highestCheckout, value: formatCount(stats.finishing.highestCheckout) },
   ];
 }
 
-export function statGroups(stats: PlayerStats, isMultiLeg: boolean): StatGroup[] {
+const TREBLE_TWENTY = { label: "T20", bed: 20 };
+const TREBLE_NINETEEN = { label: "T19", bed: 19 };
+
+export function statGroups(stats: PlayerStats, isMultiLeg: boolean, messages: Messages): StatGroup[] {
   const { scoring, finishing, legs, fun } = stats;
+  const { groups, labels, hints } = messages.stats;
+  const average = (value: number | null) => formatAverage(value, messages);
+  const ratio = (value: Ratio) => formatRatio(value, messages);
+  const darts = (value: number | null) => formatDarts(value, messages);
+
   const legWinRows: StatRow[] = isMultiLeg
     ? [
-        { label: "Leg wins throwing first", value: formatRatio(legs.whenThrowingFirst) },
-        { label: "Leg wins not throwing first", value: formatRatio(legs.whenNotThrowingFirst) },
+        { label: labels.legWinsThrowingFirst, value: ratio(legs.whenThrowingFirst) },
+        { label: labels.legWinsNotThrowingFirst, value: ratio(legs.whenNotThrowingFirst) },
       ]
     : [];
   const doubleOneRows: StatRow[] =
     fun.dartsOnDoubleOne === null
       ? []
-      : [{ label: "Darts at D1", value: String(fun.dartsOnDoubleOne), hint: "Stuck on 2 left" }];
+      : [{ label: labels.dartsAtDoubleOne, value: String(fun.dartsOnDoubleOne), hint: hints.stuckOnTwo }];
 
   return [
     {
-      title: "Scoring",
+      title: groups.scoring,
       rows: [
-        { label: "3-dart average", value: formatAverage(scoring.threeDartAverage), hint: "Busts count as 0" },
-        { label: "First 9 average", value: formatAverage(scoring.firstNineAverage), hint: "First three turns of each leg" },
-        { label: "Scoring average", value: formatAverage(scoring.scoringAverage), hint: `Turns started above ${FINISH_ZONE} left` },
-        { label: "Highest turn", value: formatCount(scoring.highestTurn) },
+        { label: labels.threeDartAverage, value: average(scoring.threeDartAverage), hint: hints.bustsCountAsZero },
+        { label: labels.firstNineAverage, value: average(scoring.firstNineAverage), hint: hints.firstThreeTurns },
+        { label: labels.scoringAverage, value: average(scoring.scoringAverage), hint: hints.turnsStartedAbove(FINISH_ZONE) },
+        { label: labels.highestTurn, value: formatCount(scoring.highestTurn) },
         { label: String(MAXIMUM), value: String(scoring.maximums) },
         { label: `${TON_FORTY}+`, value: String(scoring.tonForties), hint: `${TON_FORTY}–${MAXIMUM - 1}` },
         { label: `${TON}+`, value: String(scoring.tons), hint: `${TON}–${TON_FORTY - 1}` },
-        { label: "Trebles", value: formatRatio(scoring.trebles), hint: "Share of all darts" },
-        { label: "T20 rate", value: formatRatio(scoring.t20), hint: "Of darts in the 20 bed" },
-        { label: "T19 rate", value: formatRatio(scoring.t19), hint: "Of darts in the 19 bed" },
+        { label: labels.trebles, value: ratio(scoring.trebles), hint: hints.shareOfAllDarts },
+        { label: labels.bedRate(TREBLE_TWENTY.label), value: ratio(scoring.t20), hint: hints.ofDartsInBed(TREBLE_TWENTY.bed) },
+        { label: labels.bedRate(TREBLE_NINETEEN.label), value: ratio(scoring.t19), hint: hints.ofDartsInBed(TREBLE_NINETEEN.bed) },
         {
-          label: "Consistency",
-          value: scoring.consistency === null ? EMPTY : `± ${formatAverage(scoring.consistency)}`,
-          hint: `How much full turns swing, above ${MAX_CHECKOUT} left — lower is steadier`,
+          label: labels.consistency,
+          value: scoring.consistency === null ? EMPTY : `± ${average(scoring.consistency)}`,
+          hint: hints.consistency(MAX_CHECKOUT),
         },
       ],
     },
     {
-      title: "Finishing",
+      title: groups.finishing,
       rows: [
-        { label: "Checkout", value: formatRatio(finishing.checkout), hint: "Checkouts ÷ darts thrown with a one-dart finish on" },
-        { label: "Highest checkout", value: formatCount(finishing.highestCheckout) },
-        { label: "Darts to finish", value: formatDarts(finishing.dartsToFinish), hint: `From first reaching ${FINISH_ZONE} or less` },
-        { label: "Missed finishes", value: formatScoreCounts(finishing.missedFinishes), hint: `Scores of ${FINISH_ZONE} or less you didn't finish from` },
-        { label: "Busts", value: String(finishing.busts) },
+        { label: labels.checkout, value: ratio(finishing.checkout), hint: hints.checkout },
+        { label: labels.highestCheckout, value: formatCount(finishing.highestCheckout) },
+        { label: labels.dartsToFinish, value: darts(finishing.dartsToFinish), hint: hints.dartsToFinish(FINISH_ZONE) },
+        { label: labels.missedFinishes, value: formatScoreCounts(finishing.missedFinishes), hint: hints.missedFinishes(FINISH_ZONE) },
+        { label: labels.busts, value: String(finishing.busts) },
       ],
     },
     {
-      title: "Legs",
+      title: groups.legs,
       rows: [
-        { label: "Legs won", value: String(legs.legsWon) },
-        { label: "Best leg", value: formatDarts(legs.bestLeg) },
-        { label: "Average leg", value: formatDarts(legs.averageLeg), hint: "Legs you finished" },
+        { label: labels.legsWon, value: String(legs.legsWon) },
+        { label: labels.bestLeg, value: darts(legs.bestLeg) },
+        { label: labels.averageLeg, value: darts(legs.averageLeg), hint: hints.averageLeg },
         ...legWinRows,
       ],
     },
     {
-      title: "Fun",
+      title: groups.fun,
       rows: [
         {
-          label: "Most common turn",
+          label: labels.mostCommonTurn,
           value: fun.mostCommonTurn ? formatScoreCounts([fun.mostCommonTurn]) : EMPTY,
         },
         ...doubleOneRows,
-        { label: "Misses", value: String(fun.misses) },
+        { label: labels.misses, value: String(fun.misses) },
       ],
     },
   ];
@@ -157,9 +148,9 @@ export type ComparisonRow = {
 };
 
 type ComparisonMetric = {
-  label: string;
+  label: (messages: Messages) => string;
   pick: (stats: PlayerStats) => number | null;
-  format: (value: number | null) => string;
+  format: (value: number | null, messages: Messages) => string;
   isLowerBetter?: boolean;
 };
 
@@ -168,17 +159,37 @@ const checkoutShare = (stats: PlayerStats): number | null => {
   return attempts > 0 ? hits / attempts : null;
 };
 
+const WHOLE = 1;
+
 const COMPARISON_METRICS: ComparisonMetric[] = [
-  { label: "3-dart avg", pick: (stats) => stats.scoring.threeDartAverage, format: formatAverage },
-  { label: "First 9", pick: (stats) => stats.scoring.firstNineAverage, format: formatAverage },
   {
-    label: "Checkout",
-    pick: checkoutShare,
-    format: (value) => (value === null ? EMPTY : (formatPercent(value, 1) ?? EMPTY)),
+    label: (messages) => messages.stats.comparison.threeDartAverage,
+    pick: (stats) => stats.scoring.threeDartAverage,
+    format: formatAverage,
   },
-  { label: "High finish", pick: (stats) => stats.finishing.highestCheckout, format: formatCount },
-  { label: String(MAXIMUM), pick: (stats) => stats.scoring.maximums, format: formatCount },
-  { label: "Best leg", pick: (stats) => stats.legs.bestLeg, format: formatCount, isLowerBetter: true },
+  {
+    label: (messages) => messages.stats.comparison.firstNine,
+    pick: (stats) => stats.scoring.firstNineAverage,
+    format: formatAverage,
+  },
+  {
+    label: (messages) => messages.stats.comparison.checkout,
+    pick: checkoutShare,
+    format: (value, messages) =>
+      value === null ? EMPTY : (messages.format.percent(value, WHOLE) ?? EMPTY),
+  },
+  {
+    label: (messages) => messages.stats.comparison.highFinish,
+    pick: (stats) => stats.finishing.highestCheckout,
+    format: formatCount,
+  },
+  { label: () => String(MAXIMUM), pick: (stats) => stats.scoring.maximums, format: formatCount },
+  {
+    label: (messages) => messages.stats.comparison.bestLeg,
+    pick: (stats) => stats.legs.bestLeg,
+    format: formatCount,
+    isLowerBetter: true,
+  },
 ];
 
 function leaders(values: (number | null)[], isLowerBetter: boolean): number[] {
@@ -189,12 +200,12 @@ function leaders(values: (number | null)[], isLowerBetter: boolean): number[] {
   return leaderIndexes.length === values.length ? [] : leaderIndexes;
 }
 
-export function comparisonRows(allStats: PlayerStats[]): ComparisonRow[] {
+export function comparisonRows(allStats: PlayerStats[], messages: Messages): ComparisonRow[] {
   return COMPARISON_METRICS.map((metric) => {
     const values = allStats.map(metric.pick);
     return {
-      label: metric.label,
-      values: values.map(metric.format),
+      label: metric.label(messages),
+      values: values.map((value) => metric.format(value, messages)),
       leaderIndexes: leaders(values, metric.isLowerBetter ?? false),
     };
   });

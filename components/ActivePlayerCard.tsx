@@ -1,10 +1,10 @@
 import type { Ref } from "react";
 import { dartLabel, dartScore, DARTS_PER_TURN } from "@/lib/darts";
 import { lastTurnInLeg, type GameState } from "@/lib/dartsGame";
-import { COPY } from "@/lib/copy";
 import CheckoutHint from "./CheckoutHint";
 import LastTurn from "./LastTurn";
 import LegsAndSets from "./LegsAndSets";
+import { useMessages } from "@/hooks/useMessages";
 
 const DART_SLOTS = Array.from({ length: DARTS_PER_TURN }, (_, slotIndex) => slotIndex);
 
@@ -18,6 +18,7 @@ export default function ActivePlayerCard({
   ref: Ref<HTMLDivElement>;
   scrollMarginBottom: number;
 }) {
+  const messages = useMessages();
   const player = game.players[game.currentPlayer];
   const turnScore = game.currentDarts.reduce((total, dart) => total + dartScore(dart), 0);
   const lastTurn = lastTurnInLeg(game, game.currentPlayer);
@@ -57,7 +58,7 @@ export default function ActivePlayerCard({
             })}
           </div>
           <span className="text-xs text-zinc-500">
-            {COPY.thisTurn}{" "}
+            {messages.game.thisTurn}{" "}
             <span className="font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">
               {turnScore}
             </span>

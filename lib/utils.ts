@@ -24,25 +24,54 @@ export function triggerHaptic(kind: HapticKind): void {
   navigator.vibrate(HAPTIC_PATTERNS[kind]);
 }
 
-const ORDINAL_SUFFIXES = ["th", "st", "nd", "rd"];
-const TEEN_START = 11;
-const TEEN_END = 13;
-
-/** 1 → "1st", 2 → "2nd", 11 → "11th", 23 → "23rd". */
-export function ordinal(position: number): string {
-  const lastTwoDigits = position % 100;
-  const lastDigit = position % 10;
-  const isTeen = lastTwoDigits >= TEEN_START && lastTwoDigits <= TEEN_END;
-  const suffix = !isTeen && lastDigit < ORDINAL_SUFFIXES.length ? ORDINAL_SUFFIXES[lastDigit] : "th";
-  return `${position}${suffix}`;
-}
-
 const PERCENT = 100;
 
-/** "42%" for a share, or null when there was nothing to take a share of. */
+/** "42%" for a share — machine format, e.g. a CSS width. Text for people uses `messages.format.percent`. */
 export const formatPercent = (part: number, whole: number): string | null =>
   whole > 0 ? `${Math.round((part / whole) * PERCENT)}%` : null;
 
-/** A number with fixed decimals, or null for no value. */
-export const formatDecimal = (value: number | null, decimals: number): string | null =>
-  value === null ? null : value.toFixed(decimals);
+/** The date as "YYYY-MM-DD" — for timestamped filenames. */
+export const dateStamp = (date: Date = new Date()): string => date.toISOString().slice(0, 10);
+
+/** Long enough for the browser to start the download before the URL is released (Safari needs a moment). */
+const DOWNLOAD_URL_LIFETIME_MS = 1000;
+
+/** Save text as a file through the browser's download flow. Call from an event handler. */
+export function downloadTextFile(filename: string, text: string, mimeType: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS);
+}
+
+/**
+ * Ask the browser not to clear this site's storage on its own. Chrome decides
+ * silently; Firefox may ask the user once. Safe to call repeatedly.
+ */
+export function requestPersistentStorage(): void {
+  if (typeof navigator === "undefined" || !navigator.storage?.persist) return;
+  navigator.storage.persist().catch(() => {
+    /* not granted — storage just stays "best effort" */
+  });
+}
+
+/** A shuffled copy (Fisher–Yates). */
+export function shuffled<Item>(items: Item[]): Item[] {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[swapIndex]] = [copy[swapIndex], copy[index]];
+  }
+  return copy;
+}
+
+/** A copy with the item at `index` swapped with its neighbour `offset` away; unchanged if out of range. */
+export function withItemMoved<Item>(items: Item[], index: number, offset: number): Item[] {
+  const target = index + offset;
+  if (target < 0 || target >= items.length) return items;
+  const copy = [...items];
+  [copy[index], copy[target]] = [copy[target], copy[index]];
+  return copy;
+}
