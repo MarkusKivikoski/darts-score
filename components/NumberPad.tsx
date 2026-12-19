@@ -25,6 +25,14 @@ const MULTIPLIER_TOGGLES: { multiplier: Multiplier; labelKey: "double" | "triple
 const KEY_CAPTION_CLASS =
   "max-w-full truncate px-0.5 text-[10px] font-medium leading-none text-emerald-700 dark:text-emerald-400";
 
+/**
+ * `touch-manipulation` turns off double-tap-to-zoom over the pad (gaps
+ * included). Without it, two quick taps on the same key read as a zoom
+ * gesture, and mobile browsers can then drop or duplicate the click.
+ */
+const PAD_CLASS =
+  "touch-manipulation rounded-2xl border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900 sm:p-3";
+
 const TOGGLE_ACTIVE_CLASS = "border-violet-600 bg-violet-600 text-white";
 const TOGGLE_IDLE_CLASS =
   "border-zinc-300 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800";
@@ -59,7 +67,7 @@ export default function NumberPad({
   }
 
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900 sm:p-3">
+    <div className={PAD_CLASS}>
       <div className="grid grid-cols-5 gap-1.5">
         {NUMBERS.map((value) => (
           <button
