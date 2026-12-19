@@ -60,6 +60,12 @@ export const throwDartInGame = (game: Game, dart: Dart): Game =>
 export const isGameAcceptingDarts = (game: Game): boolean =>
   game.mode === "killer" ? game.phase === "playing" : isAcceptingDarts(game);
 
+/** The last action won the whole game — the cue for the victory fireworks. */
+export const isVictoryEvent = (game: Game): boolean =>
+  game.mode === "killer"
+    ? game.lastEvent?.kind === "won"
+    : game.lastEvent?.kind === "matchWon";
+
 /** Wrap an X01-only transition (play on, stop playing on) so other modes pass through untouched. */
 export const forX01 =
   (transition: (game: X01Game) => X01Game) =>

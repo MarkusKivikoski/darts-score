@@ -4,6 +4,7 @@ import {
   canStartWith,
   DEFAULT_SETUP,
   gameConfigFrom,
+  isVictoryEvent,
   normalizeSetupDefaults,
   normalizeStoredGame,
   rematchConfig,
@@ -98,5 +99,31 @@ describe("summarizeGame for Killer", () => {
     ]);
     expect(summary.winnerName).toBeNull();
     expect(summary.winnerAverage).toBeNull();
+  });
+});
+
+describe("isVictoryEvent", () => {
+  const x01 = createGame(
+    { startScore: 501, outRule: "double", format: { kind: "single" }, players: PLAYERS },
+    TEST_GAME_IDENTITY,
+  );
+  const killer = createKillerGame(
+    { rules: { variant: "strict", lives: 3 }, players: PLAYERS },
+    TEST_GAME_IDENTITY,
+    [7, 13],
+  );
+
+  it("fires on an X01 match win only", () => {
+    expect(isVictoryEvent(x01)).toBe(false);
+    expect(isVictoryEvent({ ...x01, lastEvent: { kind: "legWon", playerIndex: 0 } })).toBe(false);
+    expect(
+      isVictoryEvent({ ...x01, lastEvent: { kind: "matchWon", playerIndex: 0, canPlayOn: false } }),
+    ).toBe(true);
+  });
+
+  it("fires on a Killer win, not when the round limit ends it", () => {
+    expect(isVictoryEvent(killer)).toBe(false);
+    expect(isVictoryEvent({ ...killer, lastEvent: { kind: "roundLimitReached" } })).toBe(false);
+    expect(isVictoryEvent({ ...killer, lastEvent: { kind: "won", playerIndex: 1 } })).toBe(true);
   });
 });
