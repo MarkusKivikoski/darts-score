@@ -1,140 +1,249 @@
-// Draws the app icon (a stencil-style board corner with three darts) from
-// exact geometry and writes every file the browser and phones ask for.
-// Run with `npm run icons` after changing the drawing; the outputs are
-// committed, so the build doesn't need this.
+// Draws the app icon (a 16-bit style pixel-art board corner with one dart in
+// the bull) on an exact pixel grid and writes every file the browser and
+// phones ask for. Run with `npm run icons` after changing the drawing; the
+// outputs are committed, so the build doesn't need this.
+//
+// Every pixel is decided by geometry, never painted by hand: the board is
+// sampled in polar coordinates around a pixel corner (so each ring is
+// 8-way symmetric), and the dart lies on the exact 45° diagonal through
+// that corner (so its outline is a clean 1:1 staircase and its flight's
+// edges come out as straight 0°, 45° and 90° runs).
 
 import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
-const CANVAS = 512;
-const CENTER = CANVAS / 2;
-const PAPER = "#f4f4f5"; // zinc-100
-const INK = "#18181b"; // zinc-900
+const GRID = 64;
 
-/** Board centre: low and right, so the board bleeds off the corner. */
-const BOARD = { x: 408, y: 414 };
+const PALETTE = {
+  paper: "#f4f4f5",
+  ink: "#18181b",
+  inkLight: "#3f3f46",
+  steelDark: "#71717a",
+  steel: "#a1a1aa",
+  steelLight: "#e4e4e7",
+  white: "#ffffff",
+  cream: "#efe3c2",
+  red: "#d42a20",
+  redLight: "#f26b4f",
+  redDark: "#8c1a14",
+  green: "#1f8a3c",
+};
+
+/** Board centre, on a pixel corner: low and right, so the board bleeds off the corner. */
+const BOARD = { col: 51, row: 52 };
+/** Outer radius of each ring, in pixels. */
 const RINGS = {
-  bull: 15,
-  outerBull: [24, 40],
-  innerSingle: [48, 128],
-  treble: [136, 156],
-  outerSingle: [164, 222],
-  double: [230, 248],
-  frame: [262, 300],
+  bull: 2,
+  outerBull: 5,
+  innerSingle: 16,
+  treble: 19,
+  outerSingle: 27,
+  double: 30,
+  frame: 37,
 };
 const SEGMENT_COUNT = 20;
 const SEGMENT_DEGREES = 360 / SEGMENT_COUNT;
-/** Stencil bridges: the paper-coloured gap around every inked piece. */
-const BRIDGE_WIDTH = 6;
-const DART_HALO_WIDTH = 14;
-const DART_SCALE = 1.32;
-/** Each dart's point (relative to the board centre) and the direction its tail points, in SVG degrees. */
-const DART_PLACEMENTS = [
-  { offsetX: 4, offsetY: -16, angle: 263 },
-  { offsetX: -10, offsetY: -10, angle: 229 },
-  { offsetX: -16, offsetY: 4, angle: 195 },
+const FULL_TURN = 360;
+/** The frame catches the light along its top-left rim. */
+const RIM_LIGHT = { width: 1, fromDegrees: 280, toDegrees: 350 };
+
+/**
+ * The dart lies along the board's up-left diagonal, point in the bull. Each
+ * pixel centre gets two integer coordinates: `along` (distance from the bull
+ * along the dart, one unit per half diagonal step) and `across` (signed
+ * distance from the dart's axis, positive on the upper, lit side).
+ */
+/** The flight widens one step per step (giving 0° and 90° leading edges), then runs straight. */
+const FLIGHT_ROOT = 42;
+const FLIGHT_HALF_SPAN = 9;
+const DART_PROFILE = [
+  { part: "point", from: 2, to: 10, halfWidth: () => 1 },
+  { part: "barrel", from: 11, to: 12, halfWidth: () => 2 },
+  { part: "barrel", from: 13, to: 14, halfWidth: () => 3 },
+  { part: "barrel", from: 15, to: 27, halfWidth: () => 4 },
+  { part: "barrel", from: 28, to: 29, halfWidth: () => 3 },
+  { part: "collar", from: 30, to: 31, halfWidth: () => 3 },
+  { part: "shaft", from: 32, to: 45, halfWidth: () => 2 },
+  { part: "flight", from: 44, to: 63, halfWidth: (along) => Math.min(along - FLIGHT_ROOT, FLIGHT_HALF_SPAN) },
 ];
+const BARREL_GROOVES = [17, 20, 23, 26];
 
 /**
  * Android crops installed-app icons into circles, squircles and so on; only
- * the middle 80% is sure to show. The maskable icon shrinks the drawing into
- * that zone while the board still bleeds off the edges.
+ * the middle 80% is sure to show. Scaling pixel art would break its grid, so
+ * the maskable icon slides the same drawing up and left by whole pixels until
+ * the bull and the whole dart sit inside that zone.
  */
-const MASKABLE_SCALE = 0.78;
+const MASKABLE_SHIFT = { col: 3, row: 4 };
+/** 180 isn't a multiple of the grid: trim this many grid pixels per edge, then scale 3×. */
+const APPLE_TRIM = 2;
 
-/** One dart along +x with its point at the origin. */
-const DART = {
-  point: "M0,-1.8 L50,-3.4 L50,3.4 L0,1.8 Z",
-  barrel:
-    "M48,-6 C54,-11.5 61,-12.5 70,-12.5 L114,-12.5 C121,-12.5 125,-9.5 127,-6 L127,6 C125,9.5 121,12.5 114,12.5 L70,12.5 C61,12.5 54,11.5 48,6 Z",
-  collar: "M125,-7.5 L137,-7.5 L137,7.5 L125,7.5 Z",
-  shaft: "M135,-4.5 L204,-4.5 L204,4.5 L135,4.5 Z",
-  flight:
-    "M192,-3 L226,-33 Q230,-37 236,-37 L272,-37 Q276,-37 275,-33 L268,-4 L268,4 L275,33 Q276,37 272,37 L236,37 Q230,37 226,33 L192,3 Z",
-  grooveXs: [80, 92, 104],
-  grooveHalfLength: 14,
-  grooveWidth: 4,
-  slit: "M210,0 L266,0",
-  slitWidth: 5,
-};
-
-const PRECISION = 100;
-const round = (value) => Math.round(value * PRECISION) / PRECISION;
-
-/** A point on the board; angles run clockwise from 12 o'clock, like a real board. */
-function boardPoint(radius, degrees) {
-  const radians = (degrees * Math.PI) / 180;
-  return [round(BOARD.x + radius * Math.sin(radians)), round(BOARD.y - radius * Math.cos(radians))];
+/** Offsets of a pixel's centre from the board centre. */
+function centreOffset(col, row) {
+  return { x: col + 0.5 - BOARD.col, y: row + 0.5 - BOARD.row };
 }
 
-function ringSlice([inner, outer], fromDegrees, toDegrees) {
-  const [outerStartX, outerStartY] = boardPoint(outer, fromDegrees);
-  const [outerEndX, outerEndY] = boardPoint(outer, toDegrees);
-  const [innerEndX, innerEndY] = boardPoint(inner, toDegrees);
-  const [innerStartX, innerStartY] = boardPoint(inner, fromDegrees);
-  return [
-    `M${outerStartX},${outerStartY}`,
-    `A${outer},${outer} 0 0 1 ${outerEndX},${outerEndY}`,
-    `L${innerEndX},${innerEndY}`,
-    `A${inner},${inner} 0 0 0 ${innerStartX},${innerStartY}`,
-    "Z",
-  ].join(" ");
+/** Clockwise from 12 o'clock, like a real board. */
+function boardDegrees(x, y) {
+  return ((Math.atan2(x, -y) * 180) / Math.PI + FULL_TURN) % FULL_TURN;
 }
 
-function ringBand([inner, outer], color) {
-  return `<circle cx="${BOARD.x}" cy="${BOARD.y}" r="${(inner + outer) / 2}" fill="none" stroke="${color}" stroke-width="${outer - inner}"/>`;
-}
-
-/** Singles on even segments, trebles and doubles on odd ones: the board's checker pattern in one ink. */
-function board() {
-  const pieces = [];
-  for (let segment = 0; segment < SEGMENT_COUNT; segment += 1) {
-    const from = (segment - 0.5) * SEGMENT_DEGREES;
-    const to = (segment + 0.5) * SEGMENT_DEGREES;
-    const rings = segment % 2 === 0 ? [RINGS.innerSingle, RINGS.outerSingle] : [RINGS.treble, RINGS.double];
-    for (const ring of rings) pieces.push(`<path d="${ringSlice(ring, from, to)}"/>`);
+/** Singles alternate black and cream; trebles and doubles alternate red and green, with 20 (at the top) black and red. */
+function boardColor(col, row) {
+  const { x, y } = centreOffset(col, row);
+  const radius = Math.hypot(x, y);
+  const degrees = boardDegrees(x, y);
+  if (radius < RINGS.bull) return "red";
+  if (radius < RINGS.outerBull) return "green";
+  if (radius >= RINGS.frame) return "paper";
+  if (radius >= RINGS.double) {
+    const isLit =
+      radius >= RINGS.frame - RIM_LIGHT.width && degrees >= RIM_LIGHT.fromDegrees && degrees <= RIM_LIGHT.toDegrees;
+    return isLit ? "inkLight" : "ink";
   }
+  const segment = Math.floor((degrees + SEGMENT_DEGREES / 2) / SEGMENT_DEGREES) % SEGMENT_COUNT;
+  const isDarkSegment = segment % 2 === 0;
+  const isScoringRing = (radius >= RINGS.innerSingle && radius < RINGS.treble) || radius >= RINGS.outerSingle;
+  if (isScoringRing) return isDarkSegment ? "red" : "green";
+  return isDarkSegment ? "ink" : "cream";
+}
+
+function dartCoordinates(col, row) {
+  const { x, y } = centreOffset(col, row);
+  return { along: -(x + y), across: x - y };
+}
+
+/** The topmost profile piece covering this pixel, or null. */
+function dartPiece(col, row) {
+  const { along, across } = dartCoordinates(col, row);
+  let found = null;
+  for (const piece of DART_PROFILE) {
+    if (along < piece.from || along > piece.to) continue;
+    const halfWidth = piece.halfWidth(along);
+    if (Math.abs(across) <= halfWidth) found = { part: piece.part, halfWidth, along, across };
+  }
+  return found;
+}
+
+const isDart = (col, row) => dartPiece(col, row) !== null;
+
+/** True where a 4-neighbour is off the dart: these pixels carry the black outline. */
+function isDartEdge(col, row) {
   return [
-    ringBand(RINGS.frame, INK),
-    `<g fill="${INK}" stroke="${PAPER}" stroke-width="${BRIDGE_WIDTH}" stroke-linejoin="round">${pieces.join("")}</g>`,
-    ringBand(RINGS.outerBull, INK),
-    `<circle cx="${BOARD.x}" cy="${BOARD.y}" r="${RINGS.bull}" fill="${INK}"/>`,
-  ].join("");
+    [col - 1, row],
+    [col + 1, row],
+    [col, row - 1],
+    [col, row + 1],
+  ].some(([neighbourCol, neighbourRow]) => !isDart(neighbourCol, neighbourRow));
 }
 
-function dart({ offsetX, offsetY, angle }) {
-  const transform = `translate(${BOARD.x + offsetX} ${BOARD.y + offsetY}) rotate(${angle}) scale(${DART_SCALE})`;
-  const outlineParts = [DART.point, DART.shaft, DART.collar, DART.barrel, DART.flight];
-  const halo = `<g fill="${PAPER}" stroke="${PAPER}" stroke-width="${DART_HALO_WIDTH}" stroke-linejoin="round">${outlineParts
-    .map((part) => `<path d="${part}"/>`)
-    .join("")}</g>`;
-  const body = `<g fill="${INK}">${outlineParts.map((part) => `<path d="${part}"/>`).join("")}</g>`;
-  const grooves = DART.grooveXs
-    .map(
-      (grooveX) =>
-        `<path d="M${grooveX},${-DART.grooveHalfLength} L${grooveX},${DART.grooveHalfLength}" stroke="${PAPER}" stroke-width="${DART.grooveWidth}"/>`,
-    )
+function pointColor(across) {
+  if (across > 0) return "white";
+  if (across === 0) return "steelLight";
+  return "steel";
+}
+
+function barrelColor(along, across) {
+  const isGroove = BARREL_GROOVES.includes(along);
+  if (across >= 2) return isGroove ? "steel" : "white";
+  if (across >= 0) return isGroove ? "steelDark" : "steelLight";
+  if (across >= -2) return isGroove ? "inkLight" : "steel";
+  return isGroove ? "inkLight" : "steelDark";
+}
+
+/** A dark fold down the middle; the top edge catches the light, the bottom edge falls into shade. */
+function flightColor(across, halfWidth) {
+  if (across === 0) return "redDark";
+  const isOuterEdge = halfWidth === FLIGHT_HALF_SPAN && Math.abs(across) === halfWidth - 1;
+  if (!isOuterEdge) return "red";
+  return across > 0 ? "redLight" : "redDark";
+}
+
+function shaftColor(across) {
+  if (across > 0) return "steel";
+  return across === 0 ? "steelDark" : "inkLight";
+}
+
+function dartColor(col, row) {
+  const piece = dartPiece(col, row);
+  if (!piece) return null;
+  const { part, along, across, halfWidth } = piece;
+  if (part === "point") return pointColor(across);
+  if (isDartEdge(col, row)) return "ink";
+  if (part === "barrel") return barrelColor(along, across);
+  if (part === "collar") return across > 0 ? "steelLight" : "steelDark";
+  if (part === "shaft") return shaftColor(across);
+  return flightColor(across, halfWidth);
+}
+
+const sceneColor = (col, row) => dartColor(col, row) ?? boardColor(col, row);
+
+/** A GRID × GRID array of palette keys, read from the scene with an optional whole-pixel shift. */
+function drawGrid({ shift = { col: 0, row: 0 } } = {}) {
+  return Array.from({ length: GRID }, (_, row) =>
+    Array.from({ length: GRID }, (_, col) => sceneColor(col + shift.col, row + shift.row)),
+  );
+}
+
+/** One path per colour, each a run of same-coloured pixels on a row. */
+function gridSvg(grid) {
+  const runsByColor = new Map();
+  grid.forEach((cells, row) => {
+    let start = 0;
+    for (let col = 1; col <= cells.length; col += 1) {
+      if (col < cells.length && cells[col] === cells[start]) continue;
+      const color = cells[start];
+      const runs = runsByColor.get(color) ?? [];
+      runs.push(`M${start} ${row}h${col - start}v1h-${col - start}z`);
+      runsByColor.set(color, runs);
+      start = col;
+    }
+  });
+  const paths = [...runsByColor]
+    .map(([color, runs]) => `<path fill="${PALETTE[color]}" d="${runs.join("")}"/>`)
     .join("");
-  const slit = `<path d="${DART.slit}" stroke="${PAPER}" stroke-width="${DART.slitWidth}" stroke-linecap="round"/>`;
-  return `<g transform="${transform}">${halo}${body}${grooves}${slit}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GRID} ${GRID}" shape-rendering="crispEdges">${paths}</svg>\n`;
 }
 
-function iconSvg({ scale = 1 } = {}) {
-  const artwork = board() + DART_PLACEMENTS.map(dart).join("");
-  const scaled =
-    scale === 1
-      ? artwork
-      : `<g transform="translate(${CENTER} ${CENTER}) scale(${scale}) translate(${-CENTER} ${-CENTER})">${artwork}</g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS} ${CANVAS}"><rect width="${CANVAS}" height="${CANVAS}" fill="${PAPER}"/>${scaled}</svg>\n`;
-}
+const RGBA_CHANNELS = 4;
+const OPAQUE = 255;
+const HEX_RADIX = 16;
+const rgb = (hex) => [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), HEX_RADIX));
 
-/** Rasterise at a density that lands exactly on `size`, so small sizes stay crisp. */
-const BASE_DENSITY = 72;
-const renderPng = (svg, size) =>
-  sharp(Buffer.from(svg), { density: (BASE_DENSITY * size) / CANVAS })
-    .resize(size, size)
+const greatestCommonDivisor = (first, second) => (second === 0 ? first : greatestCommonDivisor(second, first % second));
+
+/**
+ * Renders the grid at `size` with no resampling blur: blow every grid pixel up
+ * by a whole factor, then average whole blocks down to the target. Exact
+ * multiples (192, 512) stay perfectly sharp; favicons get a clean box filter.
+ */
+function renderPng(grid, size) {
+  const gridSize = grid.length;
+  const upscale = size / greatestCommonDivisor(gridSize, size);
+  const block = (gridSize * upscale) / size;
+  const pixels = Buffer.alloc(size * size * RGBA_CHANNELS);
+  const colors = new Map(Object.entries(PALETTE).map(([key, hex]) => [key, rgb(hex)]));
+  for (let row = 0; row < size; row += 1) {
+    for (let col = 0; col < size; col += 1) {
+      const sum = [0, 0, 0];
+      for (let blockRow = 0; blockRow < block; blockRow += 1) {
+        for (let blockCol = 0; blockCol < block; blockCol += 1) {
+          const sourceRow = Math.floor((row * block + blockRow) / upscale);
+          const sourceCol = Math.floor((col * block + blockCol) / upscale);
+          colors.get(grid[sourceRow][sourceCol]).forEach((channel, index) => (sum[index] += channel));
+        }
+      }
+      const offset = (row * size + col) * RGBA_CHANNELS;
+      sum.forEach((channel, index) => (pixels[offset + index] = Math.round(channel / (block * block))));
+      pixels[offset + RGBA_CHANNELS - 1] = OPAQUE;
+    }
+  }
+  return sharp(pixels, { raw: { width: size, height: size, channels: RGBA_CHANNELS } })
     .png()
     .toBuffer();
+}
+
+const trimGrid = (grid, margin) => grid.slice(margin, -margin).map((cells) => cells.slice(margin, -margin));
 
 /** An .ico holding PNG images (supported by every current browser). */
 function icoFromPngs(images) {
@@ -167,18 +276,16 @@ const FAVICON_SIZES = [16, 32, 48];
 const APPLE_ICON_SIZE = 180;
 const MANIFEST_ICON_SIZES = [192, 512];
 
-const regular = iconSvg();
-const maskable = iconSvg({ scale: MASKABLE_SCALE });
+const regular = drawGrid();
+const maskable = drawGrid({ shift: MASKABLE_SHIFT });
 
 await mkdir("public/icons", { recursive: true });
-await writeFile("app/icon.svg", regular);
+await writeFile("app/icon.svg", gridSvg(regular));
 await writeFile(
   "app/favicon.ico",
-  icoFromPngs(
-    await Promise.all(FAVICON_SIZES.map(async (size) => ({ size, png: await renderPng(regular, size) }))),
-  ),
+  icoFromPngs(await Promise.all(FAVICON_SIZES.map(async (size) => ({ size, png: await renderPng(regular, size) })))),
 );
-await writeFile("app/apple-icon.png", await renderPng(regular, APPLE_ICON_SIZE));
+await writeFile("app/apple-icon.png", await renderPng(trimGrid(regular, APPLE_TRIM), APPLE_ICON_SIZE));
 for (const size of MANIFEST_ICON_SIZES) {
   await writeFile(`public/icons/icon-${size}.png`, await renderPng(regular, size));
   await writeFile(`public/icons/icon-maskable-${size}.png`, await renderPng(maskable, size));
