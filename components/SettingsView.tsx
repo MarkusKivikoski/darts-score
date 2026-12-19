@@ -2,11 +2,12 @@
 
 import { CARD_CLASS, TOP_BAR_BUTTON_CLASS } from "@/lib/constants";
 import { useMessages } from "@/hooks/useMessages";
+import ClearDataSection from "./ClearDataSection";
 import LanguageToggle from "./LanguageToggle";
 import SettingsRow from "./SettingsRow";
 import ThemeToggle from "./ThemeToggle";
 
-/** Preferences saved on this device: theme and language. */
+/** Preferences saved on this device (theme, language) and a way to wipe it all. */
 export default function SettingsView({ onBack }: { onBack: () => void }) {
   const messages = useMessages();
   return (
@@ -25,6 +26,7 @@ export default function SettingsView({ onBack }: { onBack: () => void }) {
           <LanguageToggle />
         </SettingsRow>
       </section>
+      <ClearDataSection />
     </div>
   );
 }

@@ -248,5 +248,14 @@ export const FI_MESSAGES: Messages = {
     openSettings: "⚙️ Asetukset",
     title: "Asetukset",
     back: "← Takaisin",
+    clearDataTitle: "Tyhjennä kaikki tiedot",
+    clearDataHint:
+      "Poistaa kaiken tälle laitteelle tallennetun: pelaajat, otteluasetukset, kesken olevan pelin, pelihistorian, teeman ja kielen. Vie historiasta varmuuskopio ensin, jos haluat säilyttää sen.",
+    clearData: "Tyhjennä kaikki tiedot",
+    confirmClearData: "Kyllä, poista kaikki",
+    cancelClearData: "Peruuta",
+    clearDataQuestion: "Oletko varma? Tätä ei voi kumota.",
+    dataCleared: "Kaikki tiedot tyhjennetty.",
+    clearDataFailed: "Laitteen tallennustilaa ei voitu tyhjentää. Yritä uudelleen tai tyhjennä sivuston tiedot selaimen asetuksista.",
   },
 };

@@ -259,6 +259,15 @@ export const EN_MESSAGES = {
     openSettings: "⚙️ Settings",
     title: "Settings",
     back: "← Back",
+    clearDataTitle: "Clear all data",
+    clearDataHint:
+      "Deletes everything saved on this device: players, match settings, the game in progress, game history, theme and language. Export a history backup first if you want to keep it.",
+    clearData: "Clear all data",
+    confirmClearData: "Yes, delete everything",
+    cancelClearData: "Cancel",
+    clearDataQuestion: "Are you sure? This can't be undone.",
+    dataCleared: "All data cleared.",
+    clearDataFailed: "Couldn't clear this device's storage. Try again, or clear the site data in your browser settings.",
   },
 };
 

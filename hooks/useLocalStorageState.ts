@@ -94,3 +94,12 @@ export function useLocalStorageState<StoredValue>(
 
   return { value, setValue, hydrated, hasWriteFailed };
 }
+
+/**
+ * Delete these keys everywhere the app reads them: every mounted
+ * `useLocalStorageState` showing one falls back to its default at once.
+ * Returns false when the device's storage couldn't be cleared.
+ */
+export function clearStoredData(storageKeys: readonly string[]): boolean {
+  return browserStore.removeKeys(storageKeys);
+}

@@ -1,4 +1,6 @@
 import type { MatchSettings } from "@/lib/dartsGame";
+import { LANGUAGE_STORAGE_KEY } from "@/lib/i18n/language";
+import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 /** v2 stores `{ id, name }` players; v1 stored bare names. */
 export const ROSTER_STORAGE_KEY = "darts-score.roster.v2";
@@ -6,6 +8,20 @@ export const LEGACY_ROSTER_STORAGE_KEY = "darts-score.roster.v1";
 export const SETTINGS_STORAGE_KEY = "darts-score.config.v1";
 export const GAME_STORAGE_KEY = "darts-score.game.v1";
 export const HISTORY_STORAGE_KEY = "darts-score.history.v1";
+
+/** Everything the app saves on the device — what "Clear all data" deletes. */
+export const CLEARABLE_STORAGE_KEYS = [
+  ROSTER_STORAGE_KEY,
+  LEGACY_ROSTER_STORAGE_KEY,
+  SETTINGS_STORAGE_KEY,
+  GAME_STORAGE_KEY,
+  HISTORY_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  LANGUAGE_STORAGE_KEY,
+] as const;
+
+/** How long "Clear all data" waits for the second, confirming tap. */
+export const CLEAR_DATA_CONFIRM_TIMEOUT_MS = 5000;
 
 export const DEFAULT_MATCH_SETTINGS: MatchSettings = {
   startScore: 501,
@@ -49,6 +65,10 @@ export const SECONDARY_BUTTON_CLASS =
 export const UNDO_BUTTON_CLASS =
   "w-full rounded-xl border border-amber-300 bg-amber-50 py-2.5 text-sm font-semibold text-amber-700 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300";
 
+/** A destructive action, styled to stand apart from the emerald/amber ones. */
+export const DANGER_BUTTON_CLASS =
+  "shrink-0 rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 font-semibold text-red-700 transition-colors hover:bg-red-100 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70";
+
 export const CARD_CLASS =
   "rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900";
 
@@ -82,4 +102,4 @@ export const PIXEL_OVERLAY_CLASS =
   "pointer-events-none fixed inset-0 z-20 h-full w-full [image-rendering:pixelated]";
 
 /** The app's name — a brand, so the same in every language. */
-export const APP_NAME = "Dartsmax";
+export const APP_NAME = "Dartshub";

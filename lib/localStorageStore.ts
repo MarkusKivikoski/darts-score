@@ -11,7 +11,7 @@
 // localStorage is remembered per key (`hasWriteFailed`), so callers can warn
 // that the data only lives in memory.
 
-export type StorageLike = Pick<Storage, "getItem" | "setItem">;
+export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export type StorageKeyOptions<StoredValue> = {
   storageKey: string;
@@ -152,8 +152,29 @@ export function createLocalStorageStore(
     notify(eventKey);
   }
 
+  /**
+   * Delete these keys from storage and memory, then notify, so everything
+   * showing them re-reads (its default, once the key is gone). Returns false
+   * when storage was unavailable or refused, so callers can say so.
+   */
+  function removeKeys(storageKeys: readonly string[]): boolean {
+    const storage = getStorageArea();
+    let hasReachedStorage = storage !== null;
+    storageKeys.forEach((storageKey) => {
+      try {
+        storage?.removeItem(storageKey);
+      } catch {
+        hasReachedStorage = false;
+      }
+      cacheByKey.delete(storageKey);
+      failedWriteKeys.delete(storageKey);
+    });
+    storageKeys.forEach(notify);
+    return hasReachedStorage;
+  }
+
   /** True after the last write to this key failed to reach storage. */
   const hasWriteFailed = (storageKey: string): boolean => failedWriteKeys.has(storageKey);
 
-  return { readValue, writeValue, hasWriteFailed, subscribe, handleStorageEvent };
+  return { readValue, writeValue, removeKeys, hasWriteFailed, subscribe, handleStorageEvent };
 }

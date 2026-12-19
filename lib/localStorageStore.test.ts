@@ -17,6 +17,9 @@ const createFakeStorage = (
     setItem: (key: string, value: string) => {
       entries.set(key, value);
     },
+    removeItem: (key: string) => {
+      entries.delete(key);
+    },
   };
 };
 
@@ -242,6 +245,69 @@ describe("handleStorageEvent", () => {
   });
 });
 
+describe("removeKeys", () => {
+  const otherOptions: StorageKeyOptions<Settings> = {
+    ...settingsOptions,
+    storageKey: "darts-score.test.other.v1",
+  };
+  const unrelatedKey = "someone-else.key";
+
+  it("deletes the keys from storage, resets reads to defaults, and notifies", () => {
+    const storage = createFakeStorage({
+      [settingsOptions.storageKey]: JSON.stringify({ theme: "dark" }),
+      [otherOptions.storageKey]: JSON.stringify({ theme: "blue" }),
+      [unrelatedKey]: "kept",
+    });
+    const store = createLocalStorageStore(() => storage);
+    const settingsListener = vi.fn();
+    store.subscribe(settingsOptions.storageKey, settingsListener);
+    store.readValue(settingsOptions);
+    store.readValue(otherOptions);
+
+    const hasReachedStorage = store.removeKeys([settingsOptions.storageKey, otherOptions.storageKey]);
+
+    expect(hasReachedStorage).toBe(true);
+    expect([...storage.entries.keys()]).toEqual([unrelatedKey]);
+    expect(settingsListener).toHaveBeenCalledTimes(1);
+    expect(store.readValue(settingsOptions)).toBe(DEFAULT_SETTINGS);
+    expect(store.readValue(otherOptions)).toBe(DEFAULT_SETTINGS);
+  });
+
+  it("forgets a failed write for a removed key", () => {
+    const storage = createFakeStorage();
+    const store = createLocalStorageStore(() => ({
+      ...storage,
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    }));
+    store.writeValue(settingsOptions, { theme: "dark" });
+
+    store.removeKeys([settingsOptions.storageKey]);
+
+    expect(store.hasWriteFailed(settingsOptions.storageKey)).toBe(false);
+    expect(store.readValue(settingsOptions)).toBe(DEFAULT_SETTINGS);
+  });
+
+  it("reports failure when storage refuses the removal", () => {
+    const storage = createFakeStorage();
+    const store = createLocalStorageStore(() => ({
+      ...storage,
+      removeItem: () => {
+        throw new Error("SecurityError");
+      },
+    }));
+    store.writeValue(settingsOptions, { theme: "dark" });
+
+    expect(store.removeKeys([settingsOptions.storageKey])).toBe(false);
+  });
+
+  it("reports failure when storage is unavailable", () => {
+    const store = createLocalStorageStore(() => null);
+    expect(store.removeKeys([settingsOptions.storageKey])).toBe(false);
+  });
+});
+
 describe("hasWriteFailed", () => {
   it("flags a key whose write didn't reach storage, and clears once one does", () => {
     const storage = createFakeStorage();
@@ -252,6 +318,7 @@ describe("hasWriteFailed", () => {
         if (isFull) throw new Error("QuotaExceededError");
         storage.setItem(key, value);
       },
+      removeItem: storage.removeItem,
     }));
 
     store.writeValue(settingsOptions, { theme: "dark" });

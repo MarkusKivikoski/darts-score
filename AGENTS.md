@@ -1,4 +1,4 @@
-# Dartsmax — agent guide
+# Dartshub — agent guide
 
 ## What this repo is
 
