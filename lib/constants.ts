@@ -73,3 +73,8 @@ export const UNHIT_AREA_CLASS = "fill-zinc-100 dark:fill-zinc-800";
 export const BACKUP_FILE_PREFIX = "darts-history-";
 export const BACKUP_MIME_TYPE = "application/json";
 export const BACKUP_FILE_ACCEPT = "application/json,.json";
+
+/** The name under the icon on a home screen; the full title is too long there. */
+export const APP_SHORT_NAME = "Darts";
+/** Page backgrounds (zinc-50 / zinc-950), so an installed app's title bar matches. */
+export const THEME_COLORS = { light: "#fafafa", dark: "#09090b" };

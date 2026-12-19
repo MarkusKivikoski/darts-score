@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { DEFAULT_LANGUAGE } from "@/lib/i18n/language";
 import { MESSAGES } from "@/lib/i18n/messages";
+import { APP_SHORT_NAME, THEME_COLORS } from "@/lib/constants";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -19,6 +20,14 @@ const geistMono = Geist_Mono({
 // `LanguageProvider` (a React <title>), so it can follow the language too.
 export const metadata: Metadata = {
   description: MESSAGES[DEFAULT_LANGUAGE].appDescription,
+  appleWebApp: { title: APP_SHORT_NAME },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
+  ],
 };
 
 export default function RootLayout({
