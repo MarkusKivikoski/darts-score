@@ -20,6 +20,9 @@ export const DARTS_PER_TURN = 3;
 
 export const DEFAULT_START_SCORES = [501, 401, 301, 201];
 
+/** The most one turn can score: three treble 20s. */
+export const MAXIMUM = 180;
+
 /** Highest score that can be checked out in a single turn (T20 T20 Bull). */
 export const MAX_CHECKOUT = 170;
 

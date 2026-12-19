@@ -1,10 +1,10 @@
 import type { Dart } from "@/lib/darts";
-import { isVictoryEvent, type Game } from "@/lib/gameMode";
+import type { Game } from "@/lib/gameMode";
 import KillerGameView from "./KillerGameView";
-import VictoryFireworks from "./VictoryFireworks";
+import WinnerBanner from "./WinnerBanner";
 import X01GameView from "./X01GameView";
 
-/** The game screen for whichever mode is being played, with fireworks the moment it's won. */
+/** The game screen for whichever mode is being played, with the winner shown big once it's won. */
 export default function GameView({
   game,
   canUndo,
@@ -53,7 +53,7 @@ export default function GameView({
   return (
     <>
       {modeView}
-      {isVictoryEvent(game) && <VictoryFireworks />}
+      <WinnerBanner game={game} />
     </>
   );
 }

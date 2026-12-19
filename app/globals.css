@@ -8,6 +8,25 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@theme {
+  /* The winner card popping up in the middle of the screen. */
+  --animate-winner-pop: winner-pop 450ms ease-out both;
+
+  @keyframes winner-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }

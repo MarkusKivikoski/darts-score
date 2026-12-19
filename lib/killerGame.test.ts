@@ -25,19 +25,19 @@ const throwAll = (game: KillerGame, darts: Dart[]) => darts.reduce(throwKillerDa
 const missTurn = (game: KillerGame) => throwAll(game, [MISS, MISS, MISS]);
 const healths = (game: KillerGame) => game.players.map((player) => player.health);
 
-/** Anna becomes a killer with her first turn (T14 from 1 health). */
+/** Anna becomes a killer with her first turn (T14 from 2 health). */
 const annaIsKiller = () => throwAll(casual(), [dart(14, 3), MISS, MISS]);
 
 describe("throwKillerDart", () => {
-  it("starts everyone on 1 health with their own sector", () => {
+  it("starts everyone on 2 health with their own sector", () => {
     const game = casual();
-    expect(healths(game)).toEqual([1, 1, 1]);
+    expect(healths(game)).toEqual([2, 2, 2]);
     expect(game.players.map((player) => player.sector)).toEqual(SECTORS);
   });
 
-  it("makes a player a killer on reaching 4 health and passes the turn after three darts", () => {
+  it("makes a player a killer on reaching 5 health and passes the turn after three darts", () => {
     const game = annaIsKiller();
-    expect(game.players[0]).toMatchObject({ health: 4, isKiller: true });
+    expect(game.players[0]).toMatchObject({ health: 5, isKiller: true });
     expect(game.currentPlayer).toBe(1);
     expect(game.turns).toEqual([{ playerIndex: 0, round: 1, darts: [dart(14, 3), MISS, MISS] }]);
   });
@@ -46,13 +46,13 @@ describe("throwKillerDart", () => {
     const benTurn = throwAll(annaIsKiller(), [dart(6, 3), MISS, MISS]); // Ben → 4, killer
     const cidTurn = missTurn(benTurn);
     const game = throwKillerDart(cidTurn, dart(6, 1)); // Anna hits Ben
-    expect(game.players[1]).toMatchObject({ health: 3, isKiller: false });
+    expect(game.players[1]).toMatchObject({ health: 4, isKiller: false });
     expect(game.lastEvent).toEqual({
       kind: "hit",
       throwerIndex: 0,
       targetIndex: 1,
       amount: 1,
-      wasKiller: true,
+      hasLostKillerStatus: true,
     });
   });
 
@@ -69,15 +69,31 @@ describe("throwKillerDart", () => {
 
   it("drops knocked-out players from the rotation and ends with the last one standing", () => {
     let game = throwAll(annaIsKiller(), [MISS, MISS, MISS, MISS, MISS, MISS]);
-    game = throwAll(game, [dart(6, 1)]); // Ben out
+    game = throwAll(game, [dart(6, 2)]); // Ben out
     expect(game.lastEvent).toEqual({ kind: "knockedOut", throwerIndex: 0, targetIndex: 1 });
     expect(game.knockoutOrder).toEqual([1]);
     game = throwAll(game, [MISS, MISS]); // Anna's turn ends, Ben is skipped
     expect(game.currentPlayer).toBe(2);
-    game = throwAll(game, [MISS, MISS, MISS, dart(11, 1)]);
+    game = throwAll(game, [MISS, MISS, MISS, dart(11, 2)]);
     expect(game.phase).toBe("finished");
     expect(game.lastEvent).toEqual({ kind: "won", playerIndex: 0 });
     expect(killerPlaces(game)).toEqual([1, 3, 2]);
+  });
+
+  it("keeps a strict killer a killer when they get hit", () => {
+    const strict = newGame({ variant: "strict", lives: 3 });
+    const annaTurn = throwAll(strict, [dart(14, 2), MISS, MISS]); // Anna becomes killer
+    const benTurn = throwAll(annaTurn, [dart(6, 2), MISS, MISS]); // Ben becomes killer
+    const cidTurn = missTurn(benTurn);
+    const game = throwKillerDart(cidTurn, dart(6, 2)); // Anna hits Ben
+    expect(game.players[1]).toMatchObject({ health: 2, isKiller: true });
+    expect(game.lastEvent).toEqual({
+      kind: "hit",
+      throwerIndex: 0,
+      targetIndex: 1,
+      amount: 1,
+      hasLostKillerStatus: false,
+    });
   });
 
   it("ends the turn at once when a killer knocks themselves out", () => {
@@ -91,9 +107,9 @@ describe("throwKillerDart", () => {
 
   it("finishes at the round limit, ranking by health with shared places", () => {
     let game = casual(1);
-    game = throwAll(game, [dart(14, 2), MISS, MISS]); // Anna 3
-    game = throwAll(game, [dart(6, 2), MISS, MISS]); // Ben 3
-    game = missTurn(game); // Cid 1
+    game = throwAll(game, [dart(14, 2), MISS, MISS]); // Anna 4
+    game = throwAll(game, [dart(6, 2), MISS, MISS]); // Ben 4
+    game = missTurn(game); // Cid 2
     expect(game.phase).toBe("finished");
     expect(game.lastEvent).toEqual({ kind: "roundLimitReached" });
     expect(killerPlaces(game)).toEqual([1, 1, 3]);

@@ -1,7 +1,14 @@
 // Per-player statistics for one game, derived entirely from the logged turns
 // (via `replayTurns`). Nothing here is stored, so undo needs no special care.
 
-import { BULL_VALUE, isOneDartFinish, MAX_CHECKOUT, MISS_VALUE, type Dart } from "@/lib/darts";
+import {
+  BULL_VALUE,
+  isOneDartFinish,
+  MAX_CHECKOUT,
+  MAXIMUM,
+  MISS_VALUE,
+  type Dart,
+} from "@/lib/darts";
 import type { X01Game } from "@/lib/dartsGame";
 import { completedLegs, replayTurns, type CompletedLeg, type ReplayedTurn } from "@/lib/dartsReplay";
 
@@ -11,7 +18,6 @@ const DARTS_PER_AVERAGE = 3;
 const FIRST_NINE_TURNS = 3;
 export const TON = 100;
 export const TON_FORTY = 140;
-export const MAXIMUM = 180;
 /** At or below this many points left, a player is finishing rather than scoring. */
 export const FINISH_ZONE = 100;
 /** Double out on 2 left: only D1 finishes. */

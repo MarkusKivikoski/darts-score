@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { gameConfigFrom, type SetupDefaults } from "@/lib/gameMode";
+import { useState, type ReactNode } from "react";
+import { gameConfigFrom, isVictoryEvent, type SetupDefaults } from "@/lib/gameMode";
 import type { PlayerRef } from "@/lib/players";
 import { useDartsGame } from "@/hooks/useDartsGame";
 import { useGameHistory } from "@/hooks/useGameHistory";
@@ -13,6 +13,7 @@ import GameView from "./GameView";
 import HistoryView from "./HistoryView";
 import SettingsView from "./SettingsView";
 import StatsView from "./StatsView";
+import VictoryFireworks from "./VictoryFireworks";
 
 /**
  * "play" is the setup screen or, during a game, the game itself. The other
@@ -61,75 +62,87 @@ export default function DartsTracker() {
     setScreen(PLAY_SCREEN);
   }
 
-  if (!hydrated) {
-    return <div className="text-sm text-zinc-500">{messages.loading}</div>;
-  }
+  /** The screen itself, without the overlay that plays over every screen. */
+  function renderScreen(): ReactNode {
+    if (screen.name === "settings") {
+      return <SettingsView onBack={() => showScreen(PLAY_SCREEN)} />;
+    }
 
-  if (screen.name === "settings") {
-    return <SettingsView onBack={() => showScreen(PLAY_SCREEN)} />;
-  }
+    if (screen.name === "history") {
+      return (
+        <HistoryView
+          history={history}
+          hasWriteFailed={hasWriteFailed}
+          onOpenGame={(gameId) => showScreen({ name: "savedGameStats", gameId })}
+          onDeleteGame={deleteGame}
+          onImport={importBackup}
+          onBack={() => showScreen(PLAY_SCREEN)}
+        />
+      );
+    }
 
-  if (screen.name === "history") {
+    if (screen.name === "savedGameStats") {
+      const saved = history.find((entry) => entry.game.id === screen.gameId);
+      if (saved?.game.mode === "x01") {
+        return (
+          <StatsView
+            game={saved.game}
+            backLabel={messages.history.backToHistory}
+            onBack={() => showScreen({ name: "history" })}
+          />
+        );
+      }
+    }
+
+    if (!game) {
+      return (
+        <>
+          <AppHeader
+            onOpenSettings={() => showScreen({ name: "settings" })}
+            onOpenHistory={() => showScreen({ name: "history" })}
+          />
+          <GameSetup
+            roster={roster}
+            defaults={settings}
+            onAddPlayer={addPlayer}
+            onRemovePlayer={removePlayer}
+            onStart={handleStart}
+          />
+        </>
+      );
+    }
+
+    if (screen.name === "gameStats" && game.mode === "x01") {
+      return (
+        <StatsView game={game} backLabel={messages.stats.back} onBack={() => showScreen(PLAY_SCREEN)} />
+      );
+    }
+
     return (
-      <HistoryView
-        history={history}
-        hasWriteFailed={hasWriteFailed}
-        onOpenGame={(gameId) => showScreen({ name: "savedGameStats", gameId })}
-        onDeleteGame={deleteGame}
-        onImport={importBackup}
-        onBack={() => showScreen(PLAY_SCREEN)}
+      <GameView
+        game={game}
+        canUndo={canUndo}
+        onDart={recordDart}
+        onUndo={undo}
+        onPlayOn={playOn}
+        onShowStandings={showStandings}
+        onEndGame={endGame}
+        onRematch={rematch}
+        onShowStats={() => showScreen({ name: "gameStats" })}
       />
     );
   }
 
-  if (screen.name === "savedGameStats") {
-    const saved = history.find((entry) => entry.game.id === screen.gameId);
-    if (saved?.game.mode === "x01") {
-      return (
-        <StatsView
-          game={saved.game}
-          backLabel={messages.history.backToHistory}
-          onBack={() => showScreen({ name: "history" })}
-        />
-      );
-    }
-  }
-
-  if (!game) {
-    return (
-      <>
-        <AppHeader
-          onOpenSettings={() => showScreen({ name: "settings" })}
-          onOpenHistory={() => showScreen({ name: "history" })}
-        />
-        <GameSetup
-          roster={roster}
-          defaults={settings}
-          onAddPlayer={addPlayer}
-          onRemovePlayer={removePlayer}
-          onStart={handleStart}
-        />
-      </>
-    );
-  }
-
-  if (screen.name === "gameStats" && game.mode === "x01") {
-    return (
-      <StatsView game={game} backLabel={messages.stats.back} onBack={() => showScreen(PLAY_SCREEN)} />
-    );
+  if (!hydrated) {
+    return <div className="text-sm text-zinc-500">{messages.loading}</div>;
   }
 
   return (
-    <GameView
-      game={game}
-      canUndo={canUndo}
-      onDart={recordDart}
-      onUndo={undo}
-      onPlayOn={playOn}
-      onShowStandings={showStandings}
-      onEndGame={endGame}
-      onRematch={rematch}
-      onShowStats={() => showScreen({ name: "gameStats" })}
-    />
+    <>
+      {renderScreen()}
+      {/* Back to the main menu (no game) clears the sky at once; rematch and
+          the stats screen let rockets already up finish. */}
+      {game && <VictoryFireworks isCelebrating={isVictoryEvent(game)} />}
+    </>
   );
 }

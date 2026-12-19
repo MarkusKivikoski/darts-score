@@ -36,7 +36,7 @@ export function killerEventMessage(
         event.throwerIndex === event.targetIndex
           ? events.selfHit(target, event.amount)
           : events.hit(nameOf(event.throwerIndex), target, event.amount);
-      return event.wasKiller ? `${hit} · ${events.lostKiller(target)}` : hit;
+      return event.hasLostKillerStatus ? `${hit} · ${events.lostKiller(target)}` : hit;
     }
     case "knockedOut":
       return event.throwerIndex === event.targetIndex

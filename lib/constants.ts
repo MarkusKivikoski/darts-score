@@ -74,5 +74,12 @@ export const BACKUP_FILE_PREFIX = "darts-history-";
 export const BACKUP_MIME_TYPE = "application/json";
 export const BACKUP_FILE_ACCEPT = "application/json,.json";
 
+/**
+ * A full-screen layer for the pixel-art effects: above the pinned keypad,
+ * crisp scaled-up pixels, and taps go straight through to the page below.
+ */
+export const PIXEL_OVERLAY_CLASS =
+  "pointer-events-none fixed inset-0 z-20 h-full w-full [image-rendering:pixelated]";
+
 /** The app's name — a brand, so the same in every language. */
 export const APP_NAME = "Dartsmax";

@@ -11,6 +11,7 @@ import {
   DARTS_PER_TURN,
   isValidDart,
   legStarterIndex,
+  MAXIMUM,
   type Dart,
   type MatchFormat,
   type Multiplier,
@@ -119,6 +120,41 @@ export const lastTurnInLeg = (game: X01Game, playerIndex: number): TurnRecord | 
   game.turns.findLast(
     (turn) => turn.playerIndex === playerIndex && turn.legNumber === game.legNumber,
   );
+
+/** A 180: who threw it, and which turn of the game it was (1-based). */
+export type MaximumTurn = { playerIndex: number; turnNumber: number };
+
+/** The 180 the latest dart completed — null once anyone has thrown since. */
+export function latestMaximum(game: X01Game): MaximumTurn | null {
+  const lastTurn = game.turns.at(-1);
+  if (game.currentDarts.length > 0 || lastTurn?.scored !== MAXIMUM) return null;
+  return { playerIndex: lastTurn.playerIndex, turnNumber: game.turns.length };
+}
+
+/**
+ * The game as it looked a moment before the last turn passed on: that player
+ * still at the oche with all three darts in. For display only — e.g. keeping
+ * a 180 thrower's card up while it's celebrated. Unchanged if that turn did
+ * more than end the turn (won a leg, bust) or the next player has thrown.
+ */
+export function reopenLastTurn(game: X01Game): X01Game {
+  const lastTurn = game.turns.at(-1);
+  const hasTurnJustPassed =
+    lastTurn !== undefined &&
+    !lastTurn.isBust &&
+    lastTurn.legNumber === game.legNumber &&
+    game.lastEvent === null &&
+    game.currentDarts.length === 0 &&
+    isAcceptingDarts(game);
+  if (!hasTurnJustPassed) return game;
+  return {
+    ...game,
+    currentPlayer: lastTurn.playerIndex,
+    currentDarts: lastTurn.darts,
+    turnStartRemaining: game.players[lastTurn.playerIndex].remaining + lastTurn.scored,
+    turns: game.turns.slice(0, -1),
+  };
+}
 
 /** Players still throwing — everyone not yet in the finishing order. */
 export const unfinishedPlayers = (game: X01Game): number[] =>

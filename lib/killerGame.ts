@@ -38,7 +38,7 @@ export type KillerEvent =
       throwerIndex: number;
       targetIndex: number;
       amount: number;
-      wasKiller: boolean;
+      hasLostKillerStatus: boolean;
     }
   | { kind: "knockedOut"; throwerIndex: number; targetIndex: number }
   | { kind: "damageUp"; level: number }
@@ -170,7 +170,7 @@ function eventFor(before: KillerGame, after: KillerPlayer[]): KillerEvent | null
       throwerIndex,
       targetIndex: changedIndex,
       amount: previous.health - updated.health,
-      wasKiller: previous.isKiller,
+      hasLostKillerStatus: previous.isKiller && !updated.isKiller,
     };
   }
   if (updated.isKiller) return { kind: "becameKiller", playerIndex: throwerIndex };
@@ -181,7 +181,7 @@ export function throwKillerDart(game: KillerGame, dart: Dart): KillerGame {
   if (game.phase !== "playing" || !isValidDart(dart)) return game;
   const throwerIndex = game.currentPlayer;
   const effect = dartEffect(game.players, throwerIndex, dart, game.rules, game.round);
-  const players = applyEffect(game.players, throwerIndex, effect);
+  const players = applyEffect(game.players, throwerIndex, effect, game.rules);
   const lastEvent = eventFor(game, players);
   const knockedOutNow = players.flatMap((player, index) =>
     isPlayerOut(player) && !isPlayerOut(game.players[index]) ? [index] : [],

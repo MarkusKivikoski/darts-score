@@ -5,6 +5,8 @@ import type { Dart } from "@/lib/darts";
 import { sectorOwnerNames, type KillerGame } from "@/lib/killerGame";
 import { ACTIVE_CARD_GAP_PX } from "@/lib/constants";
 import { useElementHeight } from "@/hooks/useElementHeight";
+import { useKillerShotImpact } from "@/hooks/useKillerShotImpact";
+import { useWinImpact } from "@/hooks/useWinImpact";
 import BottomPanel from "./BottomPanel";
 import KillerInfoBar from "./KillerInfoBar";
 import KillerPlayerList from "./KillerPlayerList";
@@ -32,11 +34,18 @@ export default function KillerGameView({
   const messages = useMessages();
   const bottomPanelRef = useRef<HTMLDivElement>(null);
   const bottomPanelHeight = useElementHeight(bottomPanelRef);
+  const winImpact = useWinImpact(game);
+  const shotImpact = useKillerShotImpact(game);
+  const impactCue = winImpact ?? shotImpact;
 
   return (
     <div className="space-y-3">
       <KillerInfoBar game={game} onEndGame={onEndGame} />
-      <KillerPlayerList game={game} scrollMarginBottom={bottomPanelHeight + ACTIVE_CARD_GAP_PX} />
+      <KillerPlayerList
+        game={game}
+        impactCue={impactCue}
+        scrollMarginBottom={bottomPanelHeight + ACTIVE_CARD_GAP_PX}
+      />
 
       <BottomPanel panelRef={bottomPanelRef} height={bottomPanelHeight}>
         <StatusStrip game={game} />

@@ -83,9 +83,9 @@ export const EN_MESSAGES = {
     variants: { casual: "Casual", strict: "Strict" },
     variantDescriptions: {
       casual:
-        "Hit your own number to build up to 4 health and become a killer. Doubles and triples count twice and three times, and damage goes up every 3 rounds.",
+        "Hit your own number to build up to 5 health and become a killer. Doubles and triples count twice and three times, and damage goes up every 3 rounds.",
       strict:
-        "Classic pub Killer: only doubles count. Hit your own double to become a killer, then take lives off everyone else.",
+        "Classic pub Killer: only doubles count. Hit your own double to become a killer, then take lives off everyone else. You stay a killer until you're out.",
     },
     lives: "Lives",
     roundLimit: "Round limit",
@@ -99,6 +99,7 @@ export const EN_MESSAGES = {
     killerBadge: "Killer",
     out: "Out",
     health: (health: number, max: number) => `${health} of ${max} health`,
+    bulletsLeft: (count: number) => (count === 1 ? "1 dart left" : `${count} darts left`),
     aimFor: (target: string) => `Aim for ${target}`,
     aimAtOthers: "Hit anyone else's number",
     events: {

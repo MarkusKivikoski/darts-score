@@ -10,3 +10,16 @@ export const TEST_GAME_IDENTITY: GameIdentity = {
 
 export const namedPlayers = (names: string[]): PlayerRef[] =>
   names.map((name) => ({ id: legacyPlayerId(name), name }));
+
+/** Park–Miller "minimal standard" generator constants. */
+const LCG_MULTIPLIER = 16807;
+const LCG_MODULUS = 2147483647;
+
+/** A stand-in for `Math.random`: the same sequence every run, spread across [0, 1). */
+export function seededRandom(seed = 1): () => number {
+  let state = seed;
+  return () => {
+    state = (state * LCG_MULTIPLIER) % LCG_MODULUS;
+    return (state - 1) / (LCG_MODULUS - 1);
+  };
+}

@@ -1,57 +1,58 @@
 // Pixel-art victory fireworks — the simulation only, no React and no canvas.
-// Everything is measured in "field pixels": the low-resolution grid the
-// fireworks are drawn on, which the browser scales up with crisp edges.
+// Rockets climb and burst into sparks (see `pixelSparks.ts`).
 
-/** A number in [0, 1), like `Math.random` — passed in so tests can fix it. */
-export type RandomSource = () => number;
-
-/** The size of the low-resolution drawing grid, in field pixels. */
-export type FieldSize = { width: number; height: number };
-
-/** A rocket waiting for its turn to leave the ground. */
-type Launch = { atMs: number; x: number; burstY: number; color: string };
+import {
+  advanceSparks,
+  between,
+  frameStepMs,
+  FULL_TURN,
+  MS_PER_SECOND,
+  pick,
+  type FieldSize,
+  type RandomSource,
+  type Spark,
+  type SparkPhysics,
+} from "@/lib/pixelSparks";
 
 /** Climbing towards its burst height; bursts at the top of its arc. */
 export type Rocket = { x: number; y: number; velocityY: number; color: string };
 
-export type Spark = {
-  x: number;
-  y: number;
-  velocityX: number;
-  velocityY: number;
-  ageMs: number;
-  lifetimeMs: number;
-  color: string;
-};
-
+/**
+ * Rockets keep going up while `isLaunching`; once it's off, whatever is
+ * already in the sky plays out and the show is over.
+ */
 export type FireworksShow = {
   elapsedMs: number;
-  /** Not launched yet, soonest first. */
-  pendingLaunches: Launch[];
+  isLaunching: boolean;
+  nextLaunchAtMs: number;
   rockets: Rocket[];
   sparks: Spark[];
 };
 
-/** How many CSS pixels one field pixel covers — bigger is blockier. */
-export const FIELD_PIXEL_SIZE = 4;
+/** Nothing launching, nothing in the sky. */
+export const IDLE_SHOW: FireworksShow = {
+  elapsedMs: 0,
+  isLaunching: false,
+  nextLaunchAtMs: 0,
+  rockets: [],
+  sparks: [],
+};
 
 /** Bright enough to read on both the light and the dark page. */
 export const FIREWORK_COLORS = ["#10b981", "#f59e0b", "#ec4899", "#0ea5e9", "#8b5cf6"];
 
-const LAUNCH_COUNT = 7;
-/** Rockets go up one after another across this window. */
-const LAUNCH_WINDOW_MS = 2000;
+/** A random pause in this range between one rocket and the next. */
+const MIN_LAUNCH_GAP_MS = 220;
+const MAX_LAUNCH_GAP_MS = 520;
 /** Keep bursts away from the screen edges, as a share of the width. */
 const LAUNCH_EDGE_MARGIN = 0.15;
 /** Bursts happen in this band, as shares of the height from the top. */
 const BURST_HEIGHT_TOP = 0.12;
 const BURST_HEIGHT_BOTTOM = 0.45;
 
-/** Field pixels per second², for rockets and sparks alike. */
+/** Field pixels per second². */
 const ROCKET_GRAVITY = 380;
-const SPARK_GRAVITY = 70;
-/** Share of a spark's speed lost per second. */
-const SPARK_DRAG = 1.6;
+const FIREWORK_SPARK_PHYSICS: SparkPhysics = { gravity: 70, drag: 1.6 };
 
 const SPARKS_PER_BURST = 32;
 /** Field pixels per second; each spark gets a share of this between the min and 1. */
@@ -62,42 +63,46 @@ const BURST_ANGLE_JITTER = 0.15;
 const SPARK_MIN_LIFETIME_MS = 900;
 const SPARK_LIFETIME_SPREAD_MS = 600;
 
-/** Fades go in visible steps rather than smoothly, to keep the 8-bit look. */
-const FADE_STEPS = 4;
+/** Start (or resume) sending rockets up; the first one goes straight away. */
+export const startLaunching = (show: FireworksShow): FireworksShow =>
+  show.isLaunching ? show : { ...show, isLaunching: true, nextLaunchAtMs: show.elapsedMs };
 
-/** A long pause (tab hidden, slow phone) moves the show on at most this much. */
-export const MAX_FRAME_MS = 50;
+/** No more rockets; the ones already up still burst and fade. */
+export const stopLaunching = (show: FireworksShow): FireworksShow => ({
+  ...show,
+  isLaunching: false,
+});
 
-const MS_PER_SECOND = 1000;
-const FULL_TURN = 2 * Math.PI;
-
-const between = (random: RandomSource, low: number, high: number): number =>
-  low + random() * (high - low);
-
-const pick = <Item>(random: RandomSource, items: Item[]): Item =>
-  items[Math.floor(random() * items.length)];
-
-/** A fresh show for a field of this size: rockets queued, nothing in the sky yet. */
-export function createShow(field: FieldSize, random: RandomSource): FireworksShow {
-  const launchGapMs = LAUNCH_WINDOW_MS / LAUNCH_COUNT;
-  const pendingLaunches = Array.from({ length: LAUNCH_COUNT }, (_, launchIndex) => ({
-    atMs: launchIndex * launchGapMs,
-    x: Math.round(between(random, LAUNCH_EDGE_MARGIN, 1 - LAUNCH_EDGE_MARGIN) * field.width),
-    burstY: Math.round(between(random, BURST_HEIGHT_TOP, BURST_HEIGHT_BOTTOM) * field.height),
-    color: pick(random, FIREWORK_COLORS),
-  }));
-  return { elapsedMs: 0, pendingLaunches, rockets: [], sparks: [] };
-}
-
-/** Launched from the bottom edge, fast enough to stop exactly at its burst height. */
-function launchRocket(launch: Launch, field: FieldSize): Rocket {
-  const climb = Math.max(0, field.height - launch.burstY);
+/**
+ * Launched from the bottom edge at a random spot, fast enough to stop
+ * exactly at a random burst height.
+ */
+function launchRocket(field: FieldSize, random: RandomSource): Rocket {
+  const x = Math.round(between(random, LAUNCH_EDGE_MARGIN, 1 - LAUNCH_EDGE_MARGIN) * field.width);
+  const burstY = Math.round(between(random, BURST_HEIGHT_TOP, BURST_HEIGHT_BOTTOM) * field.height);
+  const climb = Math.max(0, field.height - burstY);
   return {
-    x: launch.x,
+    x,
     y: field.height,
     velocityY: -Math.sqrt(2 * ROCKET_GRAVITY * climb),
-    color: launch.color,
+    color: pick(random, FIREWORK_COLORS),
   };
+}
+
+/** Every rocket due by `elapsedMs`, and when the one after them is due. */
+function dueRockets(
+  show: FireworksShow,
+  elapsedMs: number,
+  field: FieldSize,
+  random: RandomSource,
+): { launched: Rocket[]; nextLaunchAtMs: number } {
+  const launched: Rocket[] = [];
+  let nextLaunchAtMs = show.nextLaunchAtMs;
+  while (show.isLaunching && nextLaunchAtMs <= elapsedMs) {
+    launched.push(launchRocket(field, random));
+    nextLaunchAtMs += between(random, MIN_LAUNCH_GAP_MS, MAX_LAUNCH_GAP_MS);
+  }
+  return { launched, nextLaunchAtMs };
 }
 
 function burst(rocket: Rocket, random: RandomSource): Spark[] {
@@ -118,20 +123,6 @@ function burst(rocket: Rocket, random: RandomSource): Spark[] {
   });
 }
 
-function moveSpark(spark: Spark, seconds: number): Spark {
-  const slowdown = Math.max(0, 1 - SPARK_DRAG * seconds);
-  const velocityX = spark.velocityX * slowdown;
-  const velocityY = spark.velocityY * slowdown + SPARK_GRAVITY * seconds;
-  return {
-    ...spark,
-    x: spark.x + velocityX * seconds,
-    y: spark.y + velocityY * seconds,
-    velocityX,
-    velocityY,
-    ageMs: spark.ageMs + seconds * MS_PER_SECOND,
-  };
-}
-
 /** The show `deltaMs` later: launches due rockets, bursts those at their peak, ages sparks. */
 export function advanceShow(
   show: FireworksShow,
@@ -139,17 +130,13 @@ export function advanceShow(
   field: FieldSize,
   random: RandomSource,
 ): FireworksShow {
-  const stepMs = Math.min(Math.max(0, deltaMs), MAX_FRAME_MS);
+  const stepMs = frameStepMs(deltaMs);
   const seconds = stepMs / MS_PER_SECOND;
   const elapsedMs = show.elapsedMs + stepMs;
 
-  const dueLaunches = show.pendingLaunches.filter((launch) => launch.atMs <= elapsedMs);
-  const pendingLaunches = show.pendingLaunches.filter((launch) => launch.atMs > elapsedMs);
+  const { launched, nextLaunchAtMs } = dueRockets(show, elapsedMs, field, random);
 
-  const climbingRockets = [
-    ...show.rockets,
-    ...dueLaunches.map((launch) => launchRocket(launch, field)),
-  ].map((rocket) => {
+  const climbingRockets = [...show.rockets, ...launched].map((rocket) => {
     const velocityY = rocket.velocityY + ROCKET_GRAVITY * seconds;
     return { ...rocket, y: rocket.y + velocityY * seconds, velocityY };
   });
@@ -158,20 +145,11 @@ export function advanceShow(
     .filter((rocket) => rocket.velocityY >= 0)
     .flatMap((rocket) => burst(rocket, random));
 
-  const sparks = [
-    ...show.sparks.map((spark) => moveSpark(spark, seconds)),
-    ...newSparks,
-  ].filter((spark) => spark.ageMs < spark.lifetimeMs);
+  const sparks = [...advanceSparks(show.sparks, seconds, FIREWORK_SPARK_PHYSICS), ...newSparks];
 
-  return { elapsedMs, pendingLaunches, rockets, sparks };
+  return { elapsedMs, isLaunching: show.isLaunching, nextLaunchAtMs, rockets, sparks };
 }
 
-/** Every rocket launched and burst, every spark burnt out. */
+/** Launching stopped, every rocket burst, every spark burnt out. */
 export const isShowOver = (show: FireworksShow): boolean =>
-  show.pendingLaunches.length === 0 && show.rockets.length === 0 && show.sparks.length === 0;
-
-/** How visible a spark is, from 1 down towards 0 in a few hard steps. */
-export function sparkOpacity(spark: Spark): number {
-  const remaining = 1 - spark.ageMs / spark.lifetimeMs;
-  return Math.max(0, Math.ceil(remaining * FADE_STEPS) / FADE_STEPS);
-}
+  !show.isLaunching && show.rockets.length === 0 && show.sparks.length === 0;

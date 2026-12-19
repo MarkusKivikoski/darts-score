@@ -5,6 +5,7 @@ import {
   DEFAULT_SETUP,
   gameConfigFrom,
   isVictoryEvent,
+  justWonBy,
   normalizeSetupDefaults,
   normalizeStoredGame,
   rematchConfig,
@@ -125,5 +126,14 @@ describe("isVictoryEvent", () => {
     expect(isVictoryEvent(killer)).toBe(false);
     expect(isVictoryEvent({ ...killer, lastEvent: { kind: "roundLimitReached" } })).toBe(false);
     expect(isVictoryEvent({ ...killer, lastEvent: { kind: "won", playerIndex: 1 } })).toBe(true);
+  });
+
+  it("justWonBy names the winner in either mode", () => {
+    expect(justWonBy(x01)).toBeNull();
+    expect(
+      justWonBy({ ...x01, lastEvent: { kind: "matchWon", playerIndex: 1, canPlayOn: true } }),
+    ).toBe(1);
+    expect(justWonBy({ ...killer, lastEvent: { kind: "won", playerIndex: 0 } })).toBe(0);
+    expect(justWonBy({ ...killer, lastEvent: { kind: "roundLimitReached" } })).toBeNull();
   });
 });

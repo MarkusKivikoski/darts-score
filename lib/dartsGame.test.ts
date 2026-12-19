@@ -3,10 +3,12 @@ import type { Dart } from "@/lib/darts";
 import {
   createGame,
   finishGame,
+  latestMaximum,
   normalizeMatchSettings,
   LEGACY_GAME_ID,
   normalizeStoredX01Game,
   playOnForPlaces,
+  reopenLastTurn,
   throwDart,
   type X01Game,
 } from "@/lib/dartsGame";
@@ -213,5 +215,50 @@ describe("normalizeMatchSettings", () => {
     ).toEqual({ startScore: 301, outRule: "master", format: { kind: "legs", legsToWin: 3 } });
     expect(normalizeMatchSettings({ startScore: -5, outRule: "triple" }, fallback)).toEqual(fallback);
     expect(normalizeMatchSettings(null, fallback)).toBe(fallback);
+  });
+});
+
+describe("180s", () => {
+  const TREBLE_TWENTY: Dart = { value: 20, multiplier: 3 };
+  const MAXIMUM_TURN = [TREBLE_TWENTY, TREBLE_TWENTY, TREBLE_TWENTY];
+  const LONG_START = 501;
+
+  it("latestMaximum names the thrower of a 180 that was the latest turn", () => {
+    const game = throwAll(newGame(["Anna", "Ben"], LONG_START), MAXIMUM_TURN);
+    expect(latestMaximum(game)).toEqual({ playerIndex: 0, turnNumber: 1 });
+  });
+
+  it("latestMaximum is null when the latest turn was anything else", () => {
+    const afterMaximum = throwAll(newGame(["Anna", "Ben"], LONG_START), MAXIMUM_TURN);
+    expect(latestMaximum(newGame(["Anna"], LONG_START))).toBeNull();
+    expect(latestMaximum(missTurn(afterMaximum))).toBeNull();
+  });
+
+  it("latestMaximum is null once the next player has thrown a dart", () => {
+    const afterMaximum = throwAll(newGame(["Anna", "Ben"], LONG_START), MAXIMUM_TURN);
+    expect(latestMaximum(throwDart(afterMaximum, MISS))).toBeNull();
+  });
+
+  it("reopenLastTurn shows the thrower still up with all three darts in", () => {
+    const passed = throwAll(newGame(["Anna", "Ben"], LONG_START), MAXIMUM_TURN);
+    expect(currentName(passed)).toBe("Ben");
+
+    const reopened = reopenLastTurn(passed);
+    expect(currentName(reopened)).toBe("Anna");
+    expect(reopened.currentDarts).toEqual(MAXIMUM_TURN);
+    expect(reopened.turnStartRemaining).toBe(LONG_START);
+    expect(reopened.turns).toEqual([]);
+    expect(reopened.players).toEqual(passed.players);
+  });
+
+  it("reopenLastTurn leaves the game alone once the next player has thrown", () => {
+    const passed = throwAll(newGame(["Anna", "Ben"], LONG_START), MAXIMUM_TURN);
+    const nextDart = throwDart(passed, MISS);
+    expect(reopenLastTurn(nextDart)).toBe(nextDart);
+  });
+
+  it("reopenLastTurn leaves a won leg alone", () => {
+    const won = throwDart(newGame(["Anna", "Ben"]), CHECKOUT);
+    expect(reopenLastTurn(won)).toBe(won);
   });
 });

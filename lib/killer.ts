@@ -3,11 +3,12 @@
 // damage everyone else. The turn-by-turn state machine lives in `lib/killerGame.ts`.
 //
 // Casual: any part of a sector counts, doubles/triples multiply, health builds
-//   from 1 to 4 and reaching 4 makes you a killer; damage escalates every few rounds.
+//   from 2 to 5 and reaching 5 makes you a killer; damage escalates every few rounds.
+//   Any hit drops you below 5, so it also strips your killer status.
 // Strict (classic pub Killer): only doubles count, everyone starts with a fixed
-//   number of lives, hitting your own double makes you a killer.
-// Both: any hit strips a killer of their status, a killer who hits their own
-//   number hurts themselves, and a non-killer hitting someone else does nothing.
+//   number of lives, hitting your own double makes you a killer for good.
+// Both: a killer who hits their own number hurts themselves, and a non-killer
+//   hitting someone else does nothing.
 
 import { HIGHEST_NUMBER, type Dart } from "@/lib/darts";
 import { shuffled } from "@/lib/utils";
@@ -20,9 +21,9 @@ export type KillerRules =
 
 export const KILLER_VARIANTS: KillerVariant[] = ["casual", "strict"];
 
-export const CASUAL_START_HEALTH = 1;
+export const CASUAL_START_HEALTH = 2;
 /** Reaching this much health makes a casual player a killer; healing stops here. */
-export const CASUAL_MAX_HEALTH = 4;
+export const CASUAL_MAX_HEALTH = 5;
 /** Casual damage goes up by one step after every this many rounds. */
 export const ROUNDS_PER_DAMAGE_STEP = 3;
 export const ROUND_LIMIT_CHOICES = [10, 15, 20, 30];
@@ -95,18 +96,22 @@ export function dartEffect(
   return amount > 0 ? { kind: "heal", amount } : { kind: "none" };
 }
 
-/** Apply an effect: health is clamped at 0, any damage strips killer status. */
+/** Casual killers need full health, so a hit costs them the status; strict killers keep it. */
+const keepsKillerStatusWhenHit = (rules: KillerRules): boolean => rules.variant === "strict";
+
+/** Apply an effect: health is clamped at 0, and in casual any damage strips killer status. */
 export function applyEffect<Contender extends KillerContender>(
   contenders: Contender[],
   throwerIndex: number,
   effect: DartEffect,
+  rules: KillerRules,
 ): Contender[] {
   return contenders.map((contender, index) => {
     if (effect.kind === "damage" && index === effect.targetIndex) {
       return {
         ...contender,
         health: Math.max(0, contender.health - effect.amount),
-        isKiller: false,
+        isKiller: contender.isKiller && keepsKillerStatusWhenHit(rules),
       };
     }
     if (index !== throwerIndex) return contender;

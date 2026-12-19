@@ -60,11 +60,19 @@ export const throwDartInGame = (game: Game, dart: Dart): Game =>
 export const isGameAcceptingDarts = (game: Game): boolean =>
   game.mode === "killer" ? game.phase === "playing" : isAcceptingDarts(game);
 
+/** Every dart of the game so far — goes up with each throw and back down with an undo. */
+export const dartsThrown = (game: Game): number =>
+  game.turns.reduce((total, turn) => total + turn.darts.length, 0) + game.currentDarts.length;
+
+/** Who won the whole game with the last action, if that's what it just did. */
+export function justWonBy(game: Game): number | null {
+  const event = game.lastEvent;
+  if (game.mode === "killer") return event?.kind === "won" ? event.playerIndex : null;
+  return event?.kind === "matchWon" ? event.playerIndex : null;
+}
+
 /** The last action won the whole game — the cue for the victory fireworks. */
-export const isVictoryEvent = (game: Game): boolean =>
-  game.mode === "killer"
-    ? game.lastEvent?.kind === "won"
-    : game.lastEvent?.kind === "matchWon";
+export const isVictoryEvent = (game: Game): boolean => justWonBy(game) !== null;
 
 /** Wrap an X01-only transition (play on, stop playing on) so other modes pass through untouched. */
 export const forX01 =

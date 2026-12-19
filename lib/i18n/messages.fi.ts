@@ -73,9 +73,9 @@ export const FI_MESSAGES: Messages = {
     variants: { casual: "Rento", strict: "Tiukka" },
     variantDescriptions: {
       casual:
-        "Osu omaan numeroosi kerätäksesi 4 elämää ja tullaksesi killeriksi. Double ja triple kertovat osuman, ja vahinko kasvaa 3 kierroksen välein.",
+        "Osu omaan numeroosi kerätäksesi 5 elämää ja tullaksesi killeriksi. Double ja triple kertovat osuman, ja vahinko kasvaa 3 kierroksen välein.",
       strict:
-        "Klassinen pubi-Killer: vain doublet lasketaan. Osu omaan doubleesi tullaksesi killeriksi ja vie sitten elämiä muilta.",
+        "Klassinen pubi-Killer: vain doublet lasketaan. Osu omaan doubleesi tullaksesi killeriksi ja vie sitten elämiä muilta. Pysyt killerinä, kunnes putoat.",
     },
     lives: "Elämät",
     roundLimit: "Kierrosraja",
@@ -89,6 +89,7 @@ export const FI_MESSAGES: Messages = {
     killerBadge: "Killer",
     out: "Pudonnut",
     health: (health, max) => `${health}/${max} elämää`,
+    bulletsLeft: (count) => (count === 1 ? "1 tikka jäljellä" : `${count} tikkaa jäljellä`),
     aimFor: (target) => `Tähtää: ${target}`,
     aimAtOthers: "Osu muiden numeroihin",
     events: {

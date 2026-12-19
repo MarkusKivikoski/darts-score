@@ -1,15 +1,16 @@
 "use client";
 
 import { useRef } from "react";
+import { PIXEL_OVERLAY_CLASS } from "@/lib/constants";
 import { useFireworksCanvas } from "@/hooks/useFireworksCanvas";
 
-/** Above the pinned keypad; taps go straight through to the buttons underneath. */
-const FIREWORKS_OVERLAY_CLASS =
-  "pointer-events-none fixed inset-0 z-20 h-full w-full [image-rendering:pixelated]";
-
-/** One pixel-art fireworks show over the whole screen, played once on mount. */
-export default function VictoryFireworks() {
+/**
+ * Pixel-art fireworks over the whole screen. They start when `isCelebrating`
+ * turns on and keep going until a button is pressed (or it turns off);
+ * rockets already in the air then finish on their own.
+ */
+export default function VictoryFireworks({ isCelebrating }: { isCelebrating: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  useFireworksCanvas(canvasRef);
-  return <canvas ref={canvasRef} aria-hidden className={FIREWORKS_OVERLAY_CLASS} />;
+  useFireworksCanvas(canvasRef, isCelebrating);
+  return <canvas ref={canvasRef} aria-hidden className={PIXEL_OVERLAY_CLASS} />;
 }

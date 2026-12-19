@@ -1,10 +1,9 @@
 // Turns stats into rows of text for the stats screen, in the language of the
 // messages passed in. The numbers come from `dartsStats.ts`.
 
-import { BULL_VALUE, dartLabel, MAX_CHECKOUT, type Dart } from "@/lib/darts";
+import { BULL_VALUE, dartLabel, MAX_CHECKOUT, MAXIMUM, type Dart } from "@/lib/darts";
 import {
   FINISH_ZONE,
-  MAXIMUM,
   TON,
   TON_FORTY,
   type PlayerStats,
