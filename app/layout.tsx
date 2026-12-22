@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { DEFAULT_LANGUAGE } from "@/lib/i18n/language";
-import { MESSAGES } from "@/lib/i18n/messages";
-import { APP_NAME } from "@/lib/constants";
-import { DEFAULT_THEME, THEME_BOOT_SCRIPT, THEME_COLORS } from "@/lib/theme";
+import { DEFAULT_LANGUAGE } from "@/shared/i18n/language";
+import { MESSAGES } from "@/shared/i18n/messages";
+import { APP_NAME } from "@/shared/lib/appInfo";
+import { DEFAULT_THEME, THEME_BOOT_SCRIPT, THEME_COLORS } from "@/shared/lib/theme";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

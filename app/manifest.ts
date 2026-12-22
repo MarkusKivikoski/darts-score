@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
-import { DEFAULT_LANGUAGE } from "@/lib/i18n/language";
-import { MESSAGES } from "@/lib/i18n/messages";
-import { APP_NAME } from "@/lib/constants";
-import { DEFAULT_THEME, THEME_COLORS } from "@/lib/theme";
+import { DEFAULT_LANGUAGE } from "@/shared/i18n/language";
+import { MESSAGES } from "@/shared/i18n/messages";
+import { APP_NAME } from "@/shared/lib/appInfo";
+import { DEFAULT_THEME, THEME_COLORS } from "@/shared/lib/theme";
 
 const ICON_SIZES = [192, 512];
 

@@ -23,24 +23,46 @@ Next.js app (`output: "export"`) deployed to Netlify by GitHub Actions.
 
 ## Layout
 
-- `app/page.tsx` — the only route; a server component that mounts the client
-  `components/DartsTracker.tsx` with the page intro.
-- `components/` — presentational pieces (`"use client"` where needed).
-- `hooks/` — non-visual stateful logic (`useDartsGame`, persistence, scroll,
-  element height). `useLocalStorageState` is the shared persistence hook.
-- `lib/darts.ts`, `lib/dartsGame.ts` — X01 domain logic (rules, checkouts,
-  game state machine) with zero React imports, unit-tested next to them.
-- `lib/killer.ts`, `lib/killerGame.ts` — the same for Killer (casual and
-  strict variants).
-- `lib/gameMode.ts` — the `Game` union (X01 | Killer) and the per-mode
-  dispatch for create / throw / normalize / rematch. A new mode plugs in here.
-- `lib/constants.ts` — storage keys, defaults, haptic patterns.
-- `lib/copy.ts` — all user-facing text.
-- `lib/utils.ts` — generic helpers.
-  Rule of thumb: if a helper needs the spec to explain _why_ it does what it
-  does (e.g. "checkout suggestions follow official out-rules"), it's domain
-  logic → `lib/darts*.ts`. If you could paste it into an unrelated project
-  unchanged, it's a generic helper → `lib/utils.ts`.
+Four layers. Imports only ever go down the list — ESLint enforces it
+(`eslint.config.mjs`):
+
+1. `app/` — the only route, plus `app/_components/`: `DartsTracker` (which
+   screen is showing) and `AppHeader`.
+2. `features/` — one folder per area of the app. Features never import each
+   other.
+   - `setup/` — choosing players, mode and rules.
+   - `play/` — the game in progress: `GameView` and `useDartsGame`, then
+     `x01/` and `killer/` for each mode's screen, `common/` for what both
+     use (keypad, status, actions) and `effects/` for the animations.
+   - `stats/` — `match/` (one game), `lifetime/` (all games), `common/`.
+   - `history/` — finished games and their backup.
+   - `settings/` — theme, language, clearing data.
+3. `domain/` — game logic with zero React imports, unit-tested next to it.
+   - `core/` — darts, players and game identity, shared by every mode.
+   - `x01/`, `killer/` — each mode's rules (`*Rules`), state machine
+     (`*Game`) and text (`*Copy`).
+   - `game/` — `gameMode.ts`, the `Game` union (X01 | Killer) and the
+     per-mode dispatch for create / throw / normalize / rematch. A new mode
+     plugs in here.
+   - `history/` — saved games and the lifetime stats computed from them.
+   - `testing/` — fixtures for the unit tests.
+4. `shared/` — knows nothing about darts: `ui/` (generic controls,
+   `styles.ts`), `hooks/`, `storage/`, `i18n/` (all user-facing text),
+   `lib/` (generic helpers).
+
+Where does new code go?
+
+- Used by one feature → in that feature, next to what uses it. Hooks, helpers,
+  constants and tests sit beside their component; there are no `components/`
+  or `hooks/` subfolders inside a feature.
+- Needs the spec to explain _why_ it does what it does (e.g. "checkout
+  suggestions follow official out-rules") → `domain/`.
+- Could be pasted into an unrelated project unchanged and is used by several
+  features → `shared/`.
+- Don't add catch-all files (`utils.ts`, `constants.ts`). Name the file after
+  what it holds.
+- Never let two files in a folder differ only by letter case or extension
+  (`Dartboard.tsx` / `dartboard.ts`): on Windows they resolve to each other.
 
 ## Workflow
 
@@ -58,9 +80,9 @@ Checks: `npm test`, `npm run lint`, `npm run build`.
   split if needed before continuing.
 - A function component defined inline inside another component's file
   (rather than at module scope and exported) is a smell — give it its own
-  file in `components/`, even if only used once today.
+  file next to it, even if only used once today.
 - Stateful logic that isn't rendering (persistence, drag/reorder,
-  subscriptions, polling) belongs in a custom hook under `hooks/`, named
+  subscriptions, polling) belongs in a custom hook in its own file, named
   `use<Thing>`, not inlined in the component body.
 - Two near-duplicate JSX blocks gated by a mode/variant should be split into
   two named components, not left as inline branches.
@@ -72,8 +94,7 @@ Checks: `npm test`, `npm run lint`, `npm run build`.
   array with more than 2 elements.
 - No `useEffect` for derived state — if a value can be computed from
   props/state during render (or via `useMemo`), it's not an effect.
-- Barrel (`index.ts` re-export) files only at the `components/` folder level,
-  and only once 3+ siblings are imported elsewhere. Don't add one reflexively.
+- No barrel (`index.ts` re-export) files; import from the file itself.
 
 ## Naming & readability
 
@@ -110,7 +131,8 @@ variables — not just top-level variables.
 - No magic numbers or magic strings. Any literal that isn't self-evidently a
   one-off — timeouts, thresholds, breakpoints, animation durations, debounce
   delays, `maxLength`, retry counts, storage key versions — gets hoisted to a
-  named `const`, either at module scope or in `lib/constants.ts`.
+  named `const`: at module scope, or in a file named after what it holds once
+  several files need it.
 
 ```ts
 // Bad
@@ -137,9 +159,9 @@ a constant or design-token map instead of repeating the literal.
 
 ## localStorage persistence
 
-Use `useLocalStorageState` from `@/hooks/useLocalStorageState` (built on
+Use `useLocalStorageState` from `@/shared/storage/useLocalStorageState` (built on
 `useSyncExternalStore`; its React-free core lives in
-`lib/localStorageStore.ts` and is unit-tested). Do **not** hand-roll a
+`localStorageStore.ts` next to it and is unit-tested). Do **not** hand-roll a
 two-effect "hydration guard" — synchronous `setState` in a mount effect trips
 `react-hooks/set-state-in-effect`.
 
@@ -159,7 +181,8 @@ const { value, setValue, hydrated } = useLocalStorageState({
 - Writes happen synchronously in `setValue` (which also accepts updater
   functions). Edits in another tab propagate via the `storage` event.
 
-Key naming convention: `darts-score.<purpose>.v<n>`. When a stored schema
+Key naming convention: `darts-score.<purpose>.v<n>`, kept in
+`shared/storage/storageKeys.ts`. When a stored schema
 gains fields, extend the `normalizeXxx()` function so it backfills defaults at
 load time; for a key/shape change, bump `v<n>` and read the old key via the
 `legacy` option.
@@ -177,7 +200,8 @@ load time; for a key/shape change, bump `v<n>` and read the old key via the
 
 ## Path alias
 
-`@/*` maps to the repo root. Use it for all cross-folder imports.
+`@/*` maps to the repo root. Use it for all cross-folder imports, and `./` within
+a folder. `../` is a lint error.
 
 ---
 

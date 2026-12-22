@@ -21,6 +21,18 @@ npm run lint
 npm run build    # static export to out/
 ```
 
+## Project structure
+
+```
+app/        the route and the app shell
+features/   one folder per area: setup, play, stats, history, settings
+domain/     game rules and state, no React
+shared/     UI controls, hooks, storage, translations and helpers
+```
+
+Imports go one way: `app → features → domain → shared`. See
+[AGENTS.md](AGENTS.md) for what goes where.
+
 ## Deploy
 
 `.github/workflows/deploy.yml` builds the static export and deploys `out/` to

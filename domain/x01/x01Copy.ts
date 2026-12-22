@@ -1,0 +1,57 @@
+// Turns X01 game state into text, in whichever language's messages are passed
+// in. The words themselves live in `shared/i18n/messages.*.ts`.
+
+import type { EventTone } from "@/domain/core/eventTone";
+import type { Messages } from "@/shared/i18n/messages";
+import type { GameEvent, GamePlayer, X01Game } from "./x01Game";
+import { OUT_RULE_LABELS, type MatchFormat } from "./x01Rules";
+
+export function eventTone(event: GameEvent): EventTone {
+  if (event.kind === "bust") return "bust";
+  return event.kind === "playingOn" ? "neutral" : "success";
+}
+
+export function eventMessage(event: GameEvent, players: GamePlayer[], messages: Messages): string {
+  const { events } = messages;
+  switch (event.kind) {
+    case "bust":
+      return events.bust(players[event.playerIndex].name, event.backTo);
+    case "legWon":
+      return events.legWon(players[event.playerIndex].name);
+    case "setWon":
+      return events.setWon(players[event.playerIndex].name);
+    case "matchWon":
+      return event.canPlayOn
+        ? events.matchWonPlayOn(players[event.playerIndex].name)
+        : events.matchWon(players[event.playerIndex].name);
+    case "placeDecided":
+      return events.placeDecided(players[event.playerIndex].name, event.place);
+    case "standingsDecided":
+      return events.standingsDecided;
+    case "playingOn":
+      return events.playingOn;
+  }
+}
+
+/** Status line when no event is showing, e.g. right after a reload. */
+export function idleStatus(game: X01Game, messages: Messages): string {
+  switch (game.phase) {
+    case "playing":
+    case "placesPlay":
+      return messages.events.toThrow(game.players[game.currentPlayer].name);
+    case "matchWon":
+      return messages.events.matchWonPlayOn(game.players[game.finishOrder[0]].name);
+    case "finished":
+      return messages.game.finalStandings;
+  }
+}
+
+export function formatLabel(format: MatchFormat, messages: Messages): string {
+  if (format.kind === "single") return messages.formats.singleLeg;
+  if (format.kind === "legs") return messages.formats.firstToLegs(format.legsToWin);
+  return messages.formats.sets(format.legsPerSet, format.setsToWin);
+}
+
+/** "501 · Double out · First to 3 legs" — out rules are darts terms, the same in every language. */
+export const matchSummary = (game: X01Game, messages: Messages): string =>
+  [game.startScore, OUT_RULE_LABELS[game.outRule], formatLabel(game.format, messages)].join(" · ");

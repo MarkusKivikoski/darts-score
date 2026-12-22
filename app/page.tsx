@@ -1,5 +1,5 @@
-import DartsTracker from "@/components/DartsTracker";
-import LanguageProvider from "@/components/LanguageProvider";
+import DartsTracker from "@/app/_components/DartsTracker";
+import LanguageProvider from "@/shared/i18n/LanguageProvider";
 
 export default function HomePage() {
   return (
