@@ -36,6 +36,8 @@ export type DoubleTally = { value: number; hits: number; attempts: number };
 
 export type PlayerStats = {
   dartsThrown: number;
+  /** Busts count as 0 — what the three-dart average is worked out from. */
+  pointsScored: number;
   scoring: {
     threeDartAverage: number | null;
     firstNineAverage: number | null;
@@ -92,10 +94,14 @@ function standardDeviation(values: number[]): number | null {
   return Math.sqrt(mean(values.map((value) => (value - average) ** 2)) ?? 0);
 }
 
-function averagePerTurn(turns: ReplayedTurn[]): number | null {
-  const dartCount = sum(turns.map((turn) => turn.darts.length));
-  return dartCount > 0 ? (sum(turns.map((turn) => turn.scored)) / dartCount) * DARTS_PER_AVERAGE : null;
-}
+/** Points per three darts, or null when no darts were thrown. */
+export const threeDartAverage = (points: number, dartCount: number): number | null =>
+  dartCount > 0 ? (points / dartCount) * DARTS_PER_AVERAGE : null;
+
+const pointsScored = (turns: ReplayedTurn[]): number => sum(turns.map((turn) => turn.scored));
+
+const averagePerTurn = (turns: ReplayedTurn[]): number | null =>
+  threeDartAverage(pointsScored(turns), sum(turns.map((turn) => turn.darts.length)));
 
 const countWhere = <Item>(items: Item[], predicate: (item: Item) => boolean): number =>
   items.filter(predicate).length;
@@ -127,10 +133,12 @@ function doublesTally(turns: ReplayedTurn[]): DoubleTally[] {
     if (dart.value === value && dart.multiplier === 2) tally.hits += 1;
     tallies.set(value, tally);
   }
-  return [...tallies.values()].sort(
-    (first, second) => second.attempts - first.attempts || second.value - first.value,
-  );
+  return [...tallies.values()].sort(byMostAttempted);
 }
+
+/** The doubles aimed at most first, then the higher double. */
+export const byMostAttempted = (first: DoubleTally, second: DoubleTally): number =>
+  second.attempts - first.attempts || second.value - first.value;
 
 /** Each leg the player checked out, as the list of their darts in that leg. */
 function checkedOutLegs(turns: ReplayedTurn[]): ReplayedTurn[][] {
@@ -164,6 +172,7 @@ function playerStats(
 
   return {
     dartsThrown: darts.length,
+    pointsScored: pointsScored(turns),
     scoring: {
       threeDartAverage: averagePerTurn(turns),
       firstNineAverage: averagePerTurn(turns.filter((turn) => turn.turnInLeg < FIRST_NINE_TURNS)),

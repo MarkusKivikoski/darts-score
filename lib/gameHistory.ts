@@ -86,6 +86,17 @@ export type GameSummary = {
 export const summarizeGame = ({ game }: SavedGame): GameSummary =>
   game.mode === "killer" ? summarizeKillerGame(game) : summarizeX01Game(game);
 
+/**
+ * The index of the one player who won a finished game, or null when nobody
+ * did outright — a Killer game can end with first place shared.
+ */
+export function soleWinnerIndex(game: Game): number | null {
+  if (game.mode === "x01") return game.finishOrder.at(0) ?? null;
+  const places = killerPlaces(game);
+  const winnerIndexes = places.flatMap((place, playerIndex) => (place === 1 ? [playerIndex] : []));
+  return winnerIndexes.length === 1 ? winnerIndexes[0] : null;
+}
+
 /** Killer places can be shared (equal health at the round limit), so they're listed best first. */
 function summarizeKillerGame(game: KillerGame): GameSummary {
   const places = killerPlaces(game);
@@ -96,10 +107,10 @@ function summarizeKillerGame(game: KillerGame): GameSummary {
       place: places[playerIndex],
     }))
     .sort((first, second) => first.place - second.place);
-  const winners = placings.filter((placing) => placing.place === 1);
+  const winnerIndex = soleWinnerIndex(game);
   return {
     placings,
-    winnerName: winners.length === 1 ? winners[0].name : null,
+    winnerName: winnerIndex === null ? null : game.players[winnerIndex].name,
     winnerAverage: null,
   };
 }
@@ -115,12 +126,12 @@ function summarizeX01Game(game: X01Game): GameSummary {
       .filter((_, playerIndex) => !game.finishOrder.includes(playerIndex))
       .map((player) => ({ playerId: player.id, name: player.name, place: null })),
   ];
-  const winnerIndex = game.finishOrder.at(0);
+  const winnerIndex = soleWinnerIndex(game);
   return {
     placings,
-    winnerName: winnerIndex === undefined ? null : game.players[winnerIndex].name,
+    winnerName: winnerIndex === null ? null : game.players[winnerIndex].name,
     winnerAverage:
-      winnerIndex === undefined ? null : matchStats(game)[winnerIndex].scoring.threeDartAverage,
+      winnerIndex === null ? null : matchStats(game)[winnerIndex].scoring.threeDartAverage,
   };
 }
 

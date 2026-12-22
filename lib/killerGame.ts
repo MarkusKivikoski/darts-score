@@ -14,7 +14,7 @@ import {
   startingHealth,
   type KillerRules,
 } from "@/lib/killer";
-import type { PlayerRef } from "@/lib/players";
+import { withUniqueIds, type PlayerRef } from "@/lib/players";
 import { asFiniteNumber, asRecord, asString } from "@/lib/utils";
 
 export type KillerConfig = { rules: KillerRules; players: PlayerRef[] };
@@ -289,9 +289,11 @@ export function normalizeStoredKillerGame(stored: unknown): KillerGame | null {
   const rules = normalizeKillerRules(record?.rules);
   if (!record || !rules) return null;
   const storedPlayers: unknown[] = Array.isArray(record.players) ? record.players : [];
-  const players = storedPlayers
-    .map(normalizeKillerPlayer)
-    .filter((player): player is KillerPlayer => player !== null);
+  const players = withUniqueIds(
+    storedPlayers
+      .map(normalizeKillerPlayer)
+      .filter((player): player is KillerPlayer => player !== null),
+  );
   // Turns point at players by index — a dropped player would shift them all.
   if (players.length === 0 || players.length !== storedPlayers.length) return null;
   const phase: KillerPhase = record.phase === "finished" ? "finished" : "playing";

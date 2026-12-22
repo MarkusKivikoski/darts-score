@@ -12,22 +12,23 @@ import {
 } from "@/lib/dartsStats";
 import type { Messages } from "@/lib/i18n/messages";
 
-const EMPTY = "—";
+/** Shown for a stat with no value yet. */
+export const EMPTY = "—";
 const AVERAGE_DECIMALS = 1;
 
 export type StatRow = { label: string; value: string; hint?: string };
 export type StatGroup = { title: string; rows: StatRow[] };
 
-const formatAverage = (value: number | null, messages: Messages) =>
+export const formatAverage = (value: number | null, messages: Messages) =>
   messages.format.decimal(value, AVERAGE_DECIMALS) ?? EMPTY;
-const formatCount = (value: number | null) => (value === null ? EMPTY : String(value));
+export const formatCount = (value: number | null) => (value === null ? EMPTY : String(value));
 
-function formatRatio({ hits, attempts }: Ratio, messages: Messages): string {
+export function formatRatio({ hits, attempts }: Ratio, messages: Messages): string {
   const percent = messages.format.percent(hits, attempts);
   return percent ? `${percent} (${hits}/${attempts})` : EMPTY;
 }
 
-function formatDarts(value: number | null, messages: Messages): string {
+export function formatDarts(value: number | null, messages: Messages): string {
   if (value === null) return EMPTY;
   const decimals = Number.isInteger(value) ? 0 : AVERAGE_DECIMALS;
   return messages.stats.darts(messages.format.decimal(value, decimals) ?? EMPTY, value);

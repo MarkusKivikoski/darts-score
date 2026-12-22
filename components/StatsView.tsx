@@ -8,10 +8,10 @@ import { statGroups, statTiles } from "@/lib/statsCopy";
 import { TOP_BAR_BUTTON_CLASS } from "@/lib/constants";
 import DoublesBreakdown from "./DoublesBreakdown";
 import HotZoneCard from "./HotZoneCard";
-import PlayerPicker from "./PlayerPicker";
 import StatSection from "./StatSection";
 import StatsComparisonTable from "./StatsComparisonTable";
 import StatTiles from "./StatTiles";
+import TabPicker from "./TabPicker";
 import { useMessages } from "@/hooks/useMessages";
 
 /**
@@ -50,10 +50,12 @@ export default function StatsView({
         <StatsComparisonTable players={game.players} allStats={allStats} />
       )}
       {game.players.length > 1 && (
-        <PlayerPicker
-          players={game.players}
-          selectedIndex={selectedPlayer}
-          onSelect={setSelectedPlayer}
+        <TabPicker
+          tabs={game.players.map((player) => ({ id: player.id, label: player.name }))}
+          selectedId={game.players[selectedPlayer].id}
+          onSelect={(playerId) =>
+            setSelectedPlayer(game.players.findIndex((player) => player.id === playerId))
+          }
         />
       )}
 

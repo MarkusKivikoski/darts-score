@@ -3,7 +3,7 @@
 // to the previous object". The scoring rules themselves live in `lib/darts.ts`.
 
 import { asFiniteNumber, asRecord, asString } from "@/lib/utils";
-import { legacyPlayerId, type PlayerRef } from "@/lib/players";
+import { legacyPlayerId, withUniqueIds, type PlayerRef } from "@/lib/players";
 import {
   applyDart,
   applyLegWin,
@@ -435,9 +435,11 @@ export function normalizeStoredX01Game(stored: unknown): X01Game | null {
   const startScore = asFiniteNumber(record?.startScore, 0);
   if (!record || !format || !isOutRule(record.outRule) || startScore <= 0) return null;
   const storedPlayers: unknown[] = Array.isArray(record.players) ? record.players : [];
-  const players = storedPlayers
-    .map((player) => normalizePlayer(player, startScore))
-    .filter((player): player is GamePlayer => player !== null);
+  const players = withUniqueIds(
+    storedPlayers
+      .map((player) => normalizePlayer(player, startScore))
+      .filter((player): player is GamePlayer => player !== null),
+  );
   // Turns and places point at players by index — a dropped player would shift them all.
   if (players.length === 0 || players.length !== storedPlayers.length) return null;
 

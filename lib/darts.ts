@@ -36,6 +36,13 @@ export function dartScore(dart: Dart): number {
   return dart.value * dart.multiplier;
 }
 
+/** Same bed and ring, not just the same score: S20 and D10 are different darts. */
+export const isSameDart = (first: Dart, second: Dart): boolean =>
+  first.value === second.value && first.multiplier === second.multiplier;
+
+/** Treble 20 — the bed X01 players aim at while scoring. */
+export const TREBLE_TWENTY: Dart = { value: HIGHEST_NUMBER, multiplier: 3 };
+
 /** Rejects impossible darts (e.g. triple bull, doubled miss, out-of-range values). */
 export function isValidDart(dart: Dart): boolean {
   if (dart.value === MISS_VALUE) return dart.multiplier === 1; // a miss has no ring

@@ -82,11 +82,22 @@ export const SHOT_STRENGTH: ImpactStrength = {
  * needed when the dart hit: the setup darts flash, ripple and shake, harder
  * each time but without sparks; the finishing dart hits in full.
  */
-const CHECKOUT_BUILD_UP: ImpactStrength[] = [
-  FULL_IMPACT,
-  { flashOpacity: 0.3, shockwaveSpread: 9, sparkShare: 0, shakeShare: 0.65 },
-  { flashOpacity: 0.18, shockwaveSpread: 5, sparkShare: 0, shakeShare: 0.35 },
-];
+const CHECKOUT_TWO_TO_GO: ImpactStrength = {
+  flashOpacity: 0.3,
+  shockwaveSpread: 9,
+  sparkShare: 0,
+  shakeShare: 0.65,
+};
+const CHECKOUT_THREE_TO_GO: ImpactStrength = {
+  flashOpacity: 0.18,
+  shockwaveSpread: 5,
+  sparkShare: 0,
+  shakeShare: 0.35,
+};
+const CHECKOUT_BUILD_UP: ImpactStrength[] = [FULL_IMPACT, CHECKOUT_TWO_TO_GO, CHECKOUT_THREE_TO_GO];
+
+/** A treble 20 while scoring hits like a checkout setup dart with two to go — no sparks. */
+export const TREBLE_TWENTY_STRENGTH: ImpactStrength = CHECKOUT_TWO_TO_GO;
 
 /** The strength for a dart that hit its route with `dartsToFinish` darts to go (itself included). */
 export const checkoutHitStrength = (dartsToFinish: number): ImpactStrength =>

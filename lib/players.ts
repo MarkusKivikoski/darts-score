@@ -37,5 +37,26 @@ export function normalizeRoster(stored: unknown): PlayerRef[] {
   return roster;
 }
 
+/** Joins a repeated player ID to its occurrence number: "name:anna#2". */
+const DUPLICATE_ID_SEPARATOR = "#";
+
+/**
+ * A game's players with no ID repeated. Players saved before IDs got theirs
+ * from the lowercased name, so "Anna" and "anna" in one old game share one;
+ * the second and later get a suffix. Deterministic, so the same saved game
+ * always gets the same IDs.
+ */
+export function withUniqueIds<Player extends { id: string }>(players: Player[]): Player[] {
+  const usedIds = new Set<string>();
+  return players.map((player) => {
+    let id = player.id;
+    for (let occurrence = 2; usedIds.has(id); occurrence += 1) {
+      id = `${player.id}${DUPLICATE_ID_SEPARATOR}${occurrence}`;
+    }
+    usedIds.add(id);
+    return id === player.id ? player : { ...player, id };
+  });
+}
+
 export const hasPlayerNamed = (roster: PlayerRef[], name: string): boolean =>
   roster.some((player) => player.name.toLowerCase() === name.trim().toLowerCase());

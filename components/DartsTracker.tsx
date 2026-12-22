@@ -11,6 +11,7 @@ import AppHeader from "./AppHeader";
 import GameSetup from "./GameSetup";
 import GameView from "./GameView";
 import HistoryView from "./HistoryView";
+import LifetimeStatsView from "./LifetimeStatsView";
 import SettingsView from "./SettingsView";
 import StatsView from "./StatsView";
 import VictoryFireworks from "./VictoryFireworks";
@@ -25,6 +26,7 @@ type Screen =
   | { name: "gameStats" }
   | { name: "history" }
   | { name: "savedGameStats"; gameId: string }
+  | { name: "lifetimeStats" }
   | { name: "settings" };
 
 const PLAY_SCREEN: Screen = { name: "play" };
@@ -68,6 +70,10 @@ export default function DartsTracker() {
       return <SettingsView onBack={() => showScreen(PLAY_SCREEN)} />;
     }
 
+    if (screen.name === "lifetimeStats") {
+      return <LifetimeStatsView history={history} onBack={() => showScreen(PLAY_SCREEN)} />;
+    }
+
     if (screen.name === "history") {
       return (
         <HistoryView
@@ -100,6 +106,7 @@ export default function DartsTracker() {
           <AppHeader
             onOpenSettings={() => showScreen({ name: "settings" })}
             onOpenHistory={() => showScreen({ name: "history" })}
+            onOpenLifetimeStats={() => showScreen({ name: "lifetimeStats" })}
           />
           <GameSetup
             roster={roster}

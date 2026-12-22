@@ -146,6 +146,20 @@ describe("normalizeStoredX01Game", () => {
     expect(normalizeStoredX01Game(JSON.parse(JSON.stringify(game)))).toEqual(game);
   });
 
+  it("keeps two v1 players whose names differ only in case apart", () => {
+    const legacy = {
+      startScore: 301,
+      outRule: "double",
+      format: { kind: "single" },
+      players: [
+        { name: "Anna", remaining: 301, legs: 0, sets: 0 },
+        { name: "anna", remaining: 301, legs: 0, sets: 0 },
+      ],
+    };
+    const ids = normalizeStoredX01Game(legacy)?.players.map((player) => player.id);
+    expect(new Set(ids).size).toBe(2);
+  });
+
   it("migrates a v1 save that was playing on for places", () => {
     const legacy = {
       startScore: 301,

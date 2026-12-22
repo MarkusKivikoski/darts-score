@@ -63,7 +63,7 @@ export default function KillerGameView({
         ) : (
           <MatchActions
             primary={{ label: messages.game.rematch, onClick: onRematch }}
-            secondary={{ label: messages.game.backToMenu, onClick: onEndGame }}
+            secondary={{ label: messages.game.menu, onClick: onEndGame }}
             canUndo={canUndo}
             onUndo={onUndo}
           />

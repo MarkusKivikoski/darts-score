@@ -8,6 +8,7 @@ import { useElementHeight } from "@/hooks/useElementHeight";
 import { useMaximumCelebration } from "@/hooks/useMaximumCelebration";
 import { useWinImpact } from "@/hooks/useWinImpact";
 import { useCheckoutHitImpact } from "@/hooks/useCheckoutHitImpact";
+import { useTrebleTwentyImpact } from "@/hooks/useTrebleTwentyImpact";
 import { useTumbleweed } from "@/hooks/useTumbleweed";
 import BottomPanel from "./BottomPanel";
 import GameInfoBar from "./GameInfoBar";
@@ -49,8 +50,9 @@ export default function X01GameView({
   const { displayGame, impactCue: maximumCue, isHoldingTurn } = useMaximumCelebration(game);
   const winCue = useWinImpact(game);
   const checkoutHitCue = useCheckoutHitImpact(game);
-  // One impact per dart: a win beats a 180, which beats a checkout hit.
-  const impactCue = winCue ?? maximumCue ?? checkoutHitCue;
+  const trebleTwentyCue = useTrebleTwentyImpact(game);
+  // One impact per dart: a win beats a 180, which beats a checkout hit, which beats a T20.
+  const impactCue = winCue ?? maximumCue ?? checkoutHitCue ?? trebleTwentyCue;
   const tumbleweedId = useTumbleweed(game);
 
   return (
@@ -89,7 +91,7 @@ export default function X01GameView({
         ) : (
           <MatchActions
             primary={{ label: messages.game.rematch, onClick: onRematch }}
-            secondary={{ label: messages.game.newGame, onClick: onEndGame }}
+            secondary={{ label: messages.game.menu, onClick: onEndGame }}
             canUndo={canUndo}
             onUndo={onUndo}
           />
